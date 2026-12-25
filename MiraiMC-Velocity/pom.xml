@@ -38,7 +38,7 @@
     </scm>
 
     <properties>
-        <velocity.version>4.3.1</velocity.version>
+        <velocity.version>4.4.1</velocity.version>
     </properties>
 
     <build>
