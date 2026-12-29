@@ -22,14 +22,18 @@ jobs:
           print("code=" + root.find("m:properties/m:versionCode", ns).text.strip())
           PY
 
+      - name: Setup SSH key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          # 需配置对 MiraiMC-WebAPI 有写权限的 SSH 私钥
+          ssh-private-key: ${{ secrets.WEBAPI_TOKEN }}
+
       - name: Update version.json in MiraiMC-WebAPI
         env:
-          # 需配置对 MiraiMC-WebAPI 有 Contents 写权限的 Personal Access Token
-          GH_TOKEN: ${{ secrets.WEBAPI_TOKEN }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
         run: |
-          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/MiraiMC/MiraiMC-WebAPI.git" webapi
+          git clone --depth 1 "git@github.com:MiraiMC/MiraiMC-WebAPI.git" webapi
           python3 - <<'PY'
           import json, os, re, sys
           from pathlib import Path
@@ -68,8 +72,8 @@ jobs:
           print(f"已添加版本 {name}（版本号 {code}）")
           PY
           cd webapi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "DreamVoid"
+          git config user.email "45266046+DreamVoid@users.noreply.github.com"
           git add version.json
           git commit -m "Update version.json: ${VERSION_NAME}"
           git push
