@@ -43,9 +43,9 @@ public final class Version {
     /**
      * 停止支持的版本号列表
      */
-    @SerializedName("blocked")
+    @SerializedName("unsupported")
     @Expose
-    public List<Integer> blocked;
+    public Integer unsupported;
 
     public static Version get(boolean force) throws IOException {
         if (INSTANCE != null && !force && ((System.currentTimeMillis() - INSTANCE.lastUpdate) < MiraiMC.getConfig().General_WebAPITimeout)) {
@@ -66,7 +66,7 @@ public final class Version {
                 if (!s.endsWith("/")) s += "/";
                 try {
                     Version parsed = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().create().fromJson(Utils.Http.get(s + "version.json"), Version.class);
-                    if (parsed == null || parsed.latest == null || parsed.versions == null || parsed.blocked == null) {
+                    if (parsed == null || parsed.latest == null || parsed.versions == null || parsed.unsupported == null) {
                         Utils.getLogger().warning(s + " - 返回内容无效");
                         continue;
                     }

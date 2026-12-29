@@ -209,7 +209,7 @@ public final class LifeCycle {
                         PluginUpdate fetch = new PluginUpdate();
                         String version = !platform.getPluginVersion().contains("-") ? fetch.getLatestRelease() : fetch.getLatestPreRelease();
                         int versionCode = !platform.getPluginVersion().contains("-") ? fetch.getLatestReleaseNo() : fetch.getLatestPreReleaseNo();
-                        if (fetch.isBlocked(platform.getPluginVersion())) {
+                        if (fetch.isUnsupported()) {
                             logger.severe("当前版本已停用，继续使用将不会得到作者的任何支持！");
                             logger.severe("请立刻更新到最新版本: " + version);
                             logger.severe("从 GitHub 下载更新: https://github.com/DreamVoid/MiraiMC/releases/tag/v" + version);

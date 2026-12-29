@@ -1,6 +1,7 @@
 package me.dreamvoid.miraimc.internal;
 
 import me.dreamvoid.miraimc.internal.webapi.Version;
+import me.dreamvoid.universalpluginupdater.BuildConstants;
 
 import java.io.IOException;
 
@@ -13,7 +14,7 @@ public class PluginUpdate {
 
     public PluginUpdate() throws IOException {
         version = Version.get(false);
-        if (version == null || version.latest == null || version.latestUnstable == null || version.versions == null || version.blocked == null) {
+        if (version == null || version.latest == null || version.latestUnstable == null || version.versions == null || version.unsupported == null) {
             throw new IOException("版本信息不完整");
         }
 
@@ -40,8 +41,7 @@ public class PluginUpdate {
         return latestPreReleaseNo;
     }
 
-    public boolean isBlocked(String PluginVersion) {
-        Integer current = version.versions.get(PluginVersion);
-        return current != null && version.blocked.contains(current);
+    public boolean isUnsupported() {
+        return Integer.parseInt(BuildConstants.VERSION_CODE) <= version.unsupported;
     }
 }
