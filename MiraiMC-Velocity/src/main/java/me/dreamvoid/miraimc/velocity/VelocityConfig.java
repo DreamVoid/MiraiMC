@@ -12,7 +12,7 @@ import java.util.HashMap;
 
 public class VelocityConfig extends PluginConfig {
     private final VelocityPlugin plugin;
-    private static HashMap<String, Object> map;
+    private static volatile HashMap<String, Object> map;
 
     protected VelocityConfig(VelocityPlugin plugin){
         this.plugin = plugin;
@@ -23,10 +23,11 @@ public class VelocityConfig extends PluginConfig {
     protected String getString(String path, String defaults){
         String[] args = path.split("\\.");
         HashMap<String, Object> maps = map;
+        if (maps == null) return defaults;
 
         for(int i = 0; i < args.length; i++){
+            Object o = maps.get(args[i]);
             if(i != args.length - 1) {
-                Object o = maps.get(args[i]);
 
                 if(o == null){
                     return defaults;
@@ -37,7 +38,6 @@ public class VelocityConfig extends PluginConfig {
                     maps = (HashMap<String, Object>) o;
                 }
             } else {
-                Object o = maps.get(args[i]);
                 if(o instanceof String) {
                     return (String) o;
                 } else if(o == null){
@@ -54,10 +54,11 @@ public class VelocityConfig extends PluginConfig {
     protected int getInt(String path, int defaults){
         String[] args = path.split("\\.");
         HashMap<String, Object> maps = map;
+        if (maps == null) return defaults;
 
         for(int i = 0; i < args.length; i++){
+            Object o = maps.get(args[i]);
             if(i != args.length - 1) {
-                Object o = maps.get(args[i]);
 
                 if(o == null){
                     return defaults;
@@ -68,15 +69,22 @@ public class VelocityConfig extends PluginConfig {
                     maps = (HashMap<String, Object>) o;
                 }
             } else {
-                Object o = maps.get(args[i]);
                 if(o instanceof Integer){
                     return (int) o;
                 } else if (o instanceof String) {
-                    return Integer.parseInt((String) o);
+                    try {
+                        return Integer.parseInt((String) o);
+                    } catch (NumberFormatException e) {
+                        return defaults;
+                    }
                 } else if(o == null){
                     return defaults;
                 } else {
-                    return Integer.parseInt(String.valueOf(o));
+                    try {
+                        return Integer.parseInt(String.valueOf(o));
+                    } catch (NumberFormatException e) {
+                        return defaults;
+                    }
                 }
             }
         }
@@ -87,10 +95,11 @@ public class VelocityConfig extends PluginConfig {
     protected long getLong(String path, long defaults){
         String[] args = path.split("\\.");
         HashMap<String, Object> maps = map;
+        if (maps == null) return defaults;
 
         for(int i = 0; i < args.length; i++){
+            Object o = maps.get(args[i]);
             if(i != args.length - 1) {
-                Object o = maps.get(args[i]);
 
                 if(o == null){
                     return defaults;
@@ -101,15 +110,22 @@ public class VelocityConfig extends PluginConfig {
                     maps = (HashMap<String, Object>) o;
                 }
             } else {
-                Object o = maps.get(args[i]);
                 if(o instanceof Long){
                     return (long) o;
                 } else if(o instanceof String) {
-                    return Long.parseLong((String) o);
+                    try {
+                        return Long.parseLong((String) o);
+                    } catch (NumberFormatException e) {
+                        return defaults;
+                    }
                 } else if (o == null){
                     return defaults;
                 } else {
-                    return Long.parseLong(String.valueOf(o));
+                    try {
+                        return Long.parseLong(String.valueOf(o));
+                    } catch (NumberFormatException e) {
+                        return defaults;
+                    }
                 }
             }
         }
@@ -120,10 +136,11 @@ public class VelocityConfig extends PluginConfig {
     protected boolean getBoolean(String path, boolean defaults){
         String[] args = path.split("\\.");
         HashMap<String, Object> maps = map;
+        if (maps == null) return defaults;
 
         for(int i = 0; i < args.length; i++){
+            Object o = maps.get(args[i]);
             if(i != args.length - 1) {
-                Object o = maps.get(args[i]);
 
                 if(o == null){
                     return defaults;
@@ -134,7 +151,6 @@ public class VelocityConfig extends PluginConfig {
                     maps = (HashMap<String, Object>) o;
                 }
             } else {
-                Object o = maps.get(args[i]);
                 if(o instanceof Boolean){
                     return (boolean) o;
                 } else if(o instanceof String){
@@ -160,7 +176,6 @@ public class VelocityConfig extends PluginConfig {
             }
         }
 
-        //noinspection unchecked
         map = new Yaml().loadAs(Files.readString(file.toPath()), HashMap.class);
     }
 }

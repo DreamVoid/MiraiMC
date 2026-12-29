@@ -13,12 +13,15 @@ public class PluginUpdate {
 
     public PluginUpdate() throws IOException {
         version = Version.get(false);
+        if (version == null || version.latest == null || version.latestUnstable == null || version.versions == null || version.blocked == null) {
+            throw new IOException("版本信息不完整");
+        }
 
         latestRelease = version.latest;
-        latestReleaseNo = version.versions.get(version.latest);
+        latestReleaseNo = version.versions.getOrDefault(version.latest, 0);
 
         latestPreRelease = version.latestUnstable;
-        latestPreReleaseNo = version.versions.get(version.latestUnstable);
+        latestPreReleaseNo = version.versions.getOrDefault(version.latestUnstable, 0);
     }
 
     public String getLatestRelease() {
@@ -37,7 +40,8 @@ public class PluginUpdate {
         return latestPreReleaseNo;
     }
 
-    public boolean isBlocked(String PluginVersion){
-        return version.blocked.contains(version.versions.get(PluginVersion));
+    public boolean isBlocked(String PluginVersion) {
+        Integer current = version.versions.get(PluginVersion);
+        return current != null && version.blocked.contains(current);
     }
 }

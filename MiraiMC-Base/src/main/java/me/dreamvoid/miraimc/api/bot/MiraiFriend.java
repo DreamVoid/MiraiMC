@@ -9,6 +9,8 @@ import net.mamoe.mirai.utils.ExternalResource;
 import org.jetbrains.annotations.Nullable;
 import java.io.File;
 import java.io.IOException;
+import java.util.NoSuchElementException;
+import java.util.Objects;
 
 /**
  * MiraiMC 好友
@@ -25,9 +27,12 @@ public class MiraiFriend {
      * @param friendAccount 好友账号
      * @throws NullPointerException 不存在指定好友时抛出
      */
-    public MiraiFriend(Bot bot, long friendAccount) throws NullPointerException{
+    public MiraiFriend(Bot bot, long friendAccount) throws NoSuchElementException{
         this.bot = bot;
         friend = bot.getFriend(friendAccount);
+        if (friend == null) {
+            throw new NoSuchElementException("好友不存在: " + friendAccount);
+        }
     }
 
     /**
@@ -37,7 +42,7 @@ public class MiraiFriend {
      */
     public MiraiFriend(Bot bot, Friend friend) throws NullPointerException{
         this.bot = bot;
-        this.friend = friend;
+        this.friend = Objects.requireNonNull(friend, "friend cannot be null");
     }
 
     /**

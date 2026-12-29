@@ -23,11 +23,12 @@ public abstract class BaseCommand extends Command {
     protected NukkitPlugin plugin = NukkitPlugin.getInstance();
 
     public BaseCommand(String name, String description) {
-        super(name,description);
+        super(name, description);
     }
 
     /**
      * 判断权限
+     *
      * @param sender 玩家
      * @return 是否拥有权限
      */
@@ -37,25 +38,25 @@ public abstract class BaseCommand extends Command {
 
     @Override
     public boolean execute(CommandSender sender, String s, String[] args) {
-        if(hasPermission(sender)) {
-            if(args.length > 0) {
+        if (hasPermission(sender)) {
+            if (args.length > 0) {
                 String subCommand = args[0].toLowerCase();
                 if (subCommands.containsKey(subCommand)) {
                     BaseSubCommand command = this.subCommand.get(this.subCommands.get(subCommand));
                     if (command.canUser(sender)) {
                         return command.execute(sender, s, args);
-                    }else if (sender.isPlayer()) {
-                        sender.sendMessage(TextFormat.colorize('&',"&c你没有足够的权限执行此命令！"));
-                    }else {
+                    } else if (sender.isPlayer()) {
+                        sender.sendMessage(TextFormat.colorize('&', "&c你没有足够的权限使用此命令！"));
+                    } else {
                         sender.sendMessage("你不能在控制台使用这个命令！");
                     }
-                }else {
+                } else {
                     this.sendHelp(sender);
                 }
-            }else {
+            } else {
                 if (sender.isPlayer()) {
                     this.sendUI((Player) sender);
-                }else {
+                } else {
                     this.sendHelp(sender);
                 }
             }
@@ -67,12 +68,15 @@ public abstract class BaseCommand extends Command {
 
     /**
      * 发送帮助
+     *
      * @param sender 玩家
-     * */
+     *
+     */
     public abstract void sendHelp(CommandSender sender);
 
     /**
      * 发送UI
+     *
      * @param player 玩家
      */
     public abstract void sendUI(Player player);
@@ -87,13 +91,13 @@ public abstract class BaseCommand extends Command {
         this.loadCommandBase();
     }
 
-    private void loadCommandBase(){
+    private void loadCommandBase() {
         this.commandParameters.clear();
-        for(BaseSubCommand subCommand : this.subCommand) {
+        for (BaseSubCommand subCommand : this.subCommand) {
             LinkedList<CommandParameter> parameters = new LinkedList<>();
             parameters.add(CommandParameter.newEnum(subCommand.getName(), new String[]{subCommand.getName()}));
             parameters.addAll(Arrays.asList(subCommand.getParameters()));
-            this.commandParameters.put(subCommand.getName(),parameters.toArray(new CommandParameter[0]));
+            this.commandParameters.put(subCommand.getName(), parameters.toArray(new CommandParameter[0]));
         }
     }
 

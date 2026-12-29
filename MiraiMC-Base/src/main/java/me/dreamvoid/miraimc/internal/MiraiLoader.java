@@ -2,13 +2,14 @@ package me.dreamvoid.miraimc.internal;
 
 import me.dreamvoid.miraimc.api.MiraiMC;
 import me.dreamvoid.miraimc.internal.webapi.Info;
-import me.dreamvoid.miraimc.internal.webapi.Version;
+import me.dreamvoid.universalpluginupdater.BuildConstants;
 
 import java.io.IOException;
+import java.util.Map;
 
 public class MiraiLoader {
     /**
-     * 加载最新版Mirai Core
+     * 加载最新版 mirai 核心
      */
     public static void loadMiraiCore() {
         loadMiraiCore("latest");
@@ -16,37 +17,36 @@ public class MiraiLoader {
 
     public static String getStableVersion() {
         try {
-            return Info.get(false).mirai.get("stable");
-        } catch (IOException e){
-            Utils.getLogger().warning("无法从远程服务器获取 mirai 核心的稳定版本，将改用 latest. 原因: " + e);
-            return "latest";
-        }
-    }
-
-    public static String getStableVersion(String PluginVersion) {
-        try {
-            String mirai = Info.get(false).mirai.get("stable"); // 最终获取到的 mirai 版本，先用stable占位
+            Info info = Info.get(false);
+            if (info.mirai == null) {
+                return "latest";
+            }
+            String mirai = info.mirai.getOrDefault("stable", "latest");
 
             try {
-                int ver = Version.get(false).versions.getOrDefault(PluginVersion, 0); // 插件当前版本号
-                int temp = -1; // 用于取最大值
+                int ver = Integer.parseInt(BuildConstants.VERSION_CODE);
+                int temp = -1;
 
-                for (String s : Info.get(false).mirai.keySet()) {
-                    if (s.equalsIgnoreCase("stable")) {
+                for (Map.Entry<String, String> entry : info.mirai.entrySet()) {
+                    if (entry.getKey().equalsIgnoreCase("stable")) {
                         continue;
                     }
-
-                    if (ver <= Integer.parseInt(s)) {
-                        if(Integer.parseInt(s) > temp) {
-                            mirai = Info.get(false).mirai.get(s);
-                            temp = Integer.parseInt(s);
-                        }
+                    int key;
+                    try {
+                        key = Integer.parseInt(entry.getKey());
+                    } catch (NumberFormatException ignored) {
+                        continue;
+                    }
+                    if (ver <= key && key > temp && entry.getValue() != null) {
+                        mirai = entry.getValue();
+                        temp = key;
                     }
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
 
-            return mirai;
-        } catch (IOException e){
+            return mirai != null && !mirai.isBlank() ? mirai : "latest";
+        } catch (IOException e) {
             Utils.getLogger().warning("无法获取稳定版本，回退到 latest. 原因: " + e);
             return "latest";
         }
@@ -55,18 +55,22 @@ public class MiraiLoader {
 
     /**
      * 加载指定版本的Mirai Core
+     *
      * @param version 版本
      */
     public static void loadMiraiCore(String version) {
         try {
+            String resolved = version;
+            if (resolved == null || resolved.isBlank() || resolved.equalsIgnoreCase("latest")) {
+                resolved = MiraiMC.getPlatform().getLibraryLoader().getLibraryVersion("net.mamoe", "mirai-core-all", MiraiMC.getConfig().General_MavenRepoUrl);
+            }
             MiraiMC.getPlatform().getLibraryLoader().loadLibraryMaven(
                     "net.mamoe",
                     "mirai-core-all",
-                    (version.equalsIgnoreCase("latest") ? MiraiMC.getPlatform().getLibraryLoader().getLibraryVersion("net.mamoe", "mirai-core-all", MiraiMC.getConfig().General_MavenRepoUrl) : version),
+                    resolved,
                     MiraiMC.getConfig().General_MavenRepoUrl,
                     "-all.jar", // mirai 特性
-                    Utils.getMiraiDir().toPath().resolve("libs")
-            );
+                    Utils.getMiraiDir().toPath().resolve("libs"));
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

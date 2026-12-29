@@ -26,7 +26,7 @@ public class MiraiCommand extends BaseCommand {
         this.addSubCommand(new ListCommand("List"));
         this.addSubCommand(new CheckOnlineCommand("CheckOnline"));
         this.addSubCommand(new AutoLoginCommand("AutoLogin"));
-        this.addSubCommand(new AutoLoginCommand("UploadImage"));
+        this.addSubCommand(new UploadImageCommand("UploadImage"));
     }
 
     @Override

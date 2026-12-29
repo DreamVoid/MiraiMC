@@ -8,7 +8,7 @@ import net.mamoe.mirai.utils.BotConfiguration;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
-import org.yaml.snakeyaml.constructor.CustomClassLoaderConstructor;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 import org.yaml.snakeyaml.nodes.Tag;
 
 import java.io.*;
@@ -17,7 +17,9 @@ import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
 
 public class MiraiAutoLogin implements IMiraiAutoLogin {
@@ -30,36 +32,30 @@ public class MiraiAutoLogin implements IMiraiAutoLogin {
 
     private final VelocityPlugin plugin;
     private final Logger logger;
-    private File AutoLoginFile;
+    private final AtomicBoolean running = new AtomicBoolean(true);
+    private static File AutoLoginFile;
 
     @Override
     public void loadFile() {
         // 建立文件夹
         File ConfigDir = new File(Utils.getMiraiDir(), "config");
         File ConsoleDir = new File(ConfigDir, "Console");
-        if(!ConsoleDir.exists() &&!ConsoleDir.mkdirs()) throw new RuntimeException("无法创建文件夹 " + ConsoleDir.getPath());
+        Utils.secureDirectory(ConsoleDir.toPath());
 
         // 建立自动登录文件
         AutoLoginFile = new File(ConsoleDir, "AutoLogin.yml");
         if(!AutoLoginFile.exists()) {
             try {
-                if(!AutoLoginFile.createNewFile()){ throw new RuntimeException("无法创建文件夹 " + AutoLoginFile.getPath()); }
-                String defaultText = "accounts: "+ System.lineSeparator();
-                File writeName = AutoLoginFile;
-                try (FileWriter writer = new FileWriter(writeName);
-                     BufferedWriter out = new BufferedWriter(writer)
-                ) {
-                    out.write(defaultText);
-                    out.flush();
-                }
+                Utils.writeStringAtomically(AutoLoginFile.toPath(), "accounts: " + System.lineSeparator());
             } catch (IOException e) {
                 Utils.resolveException(e, logger, "创建自动登录文件时出现异常！");
             }
         }
+        Utils.secureFile(AutoLoginFile.toPath());
     }
 
     @Override
-    public List<Map<?, ?>> loadAutoLoginList() throws IOException {
+    public synchronized List<Map<?, ?>> loadAutoLoginList() throws IOException {
         List<Map<?,?>> list = new ArrayList<>();
         loadAutoLoginListVelocity().forEach(accounts -> {
             Map<String, Long> map = new HashMap<>();
@@ -69,34 +65,87 @@ public class MiraiAutoLogin implements IMiraiAutoLogin {
         return list;
     }
 
-    public List<AutoLoginObject.Accounts> loadAutoLoginListVelocity() throws IOException {
-        Yaml yaml = new Yaml(new CustomClassLoaderConstructor(MiraiAutoLogin.class.getClassLoader(), new LoaderOptions()));
-        InputStream inputStream = Files.newInputStream(AutoLoginFile.toPath());
-        AutoLoginObject data = yaml.loadAs(inputStream, AutoLoginObject.class);
-        if(data.getAccounts() == null){
-            data.setAccounts(new ArrayList<>());
+    public synchronized List<AutoLoginObject.Accounts> loadAutoLoginListVelocity() throws IOException {
+        Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
+        Object loaded;
+        try (InputStream inputStream = Files.newInputStream(AutoLoginFile.toPath())) {
+            loaded = yaml.load(inputStream);
         }
-        return data.getAccounts();
+        List<AutoLoginObject.Accounts> result = new ArrayList<>();
+        if (!(loaded instanceof Map<?, ?> root)) {
+            return result;
+        }
+        Object accountsObject = root.get("accounts");
+        if (!(accountsObject instanceof List<?> list)) {
+            return result;
+        }
+        for (Object item : list) {
+            if (!(item instanceof Map<?, ?> accountMap)) {
+                continue;
+            }
+            AutoLoginObject.Accounts account = new AutoLoginObject.Accounts();
+            Object accountValue = accountMap.get("account");
+            if (accountValue instanceof Number number) {
+                account.setAccount(number.longValue());
+            } else if (accountValue instanceof String text) {
+                try {
+                    account.setAccount(Long.parseLong(text.trim()));
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+            } else {
+                continue;
+            }
+            if (accountMap.get("password") instanceof Map<?, ?> passwordMap) {
+                AutoLoginObject.Password password = new AutoLoginObject.Password();
+                Object kind = passwordMap.get("kind");
+                Object value = passwordMap.get("value");
+                password.setKind(kind != null ? kind.toString() : null);
+                password.setValue(value != null ? value.toString() : null);
+                account.setPassword(password);
+            }
+            if (accountMap.get("configuration") instanceof Map<?, ?> configurationMap) {
+                AutoLoginObject.Configuration configuration = new AutoLoginObject.Configuration();
+                Object protocol = configurationMap.get("protocol");
+                Object device = configurationMap.get("device");
+                configuration.setProtocol(protocol != null ? protocol.toString() : null);
+                configuration.setDevice(device != null ? device.toString() : null);
+                account.setConfiguration(configuration);
+            }
+            result.add(account);
+        }
+        return result;
     }
 
     @Override
     public void startAutoLogin() {
+        running.set(true);
         Runnable thread = () -> {
             try {
                 logger.info("正在启动自动登录机器人任务.");
                 for(AutoLoginObject.Accounts accounts : loadAutoLoginListVelocity()){
-                    AutoLoginObject.Password password = accounts.getPassword();
-                    AutoLoginObject.Configuration configuration = accounts.getConfiguration();
-                    long Account = accounts.getAccount();
-                    if(Account != 123456){
-                        try {
-                            String Password = password.getValue();
-                            BotConfiguration.MiraiProtocol Protocol = BotConfiguration.MiraiProtocol.valueOf(configuration.getProtocol().toUpperCase());
+                    try {
+                        AutoLoginObject.Password password = accounts.getPassword();
+                        AutoLoginObject.Configuration configuration = accounts.getConfiguration();
+                        long Account = accounts.getAccount();
+                        if (Account <= 0) {
+                            logger.warning("跳过无效的自动登录账号: " + Account);
+                            continue;
+                        }
+                        String Password = password != null ? password.getValue() : null;
+                        String protocol = configuration != null ? configuration.getProtocol() : null;
+                        if (Password == null || Password.isEmpty() || protocol == null) {
+                            logger.warning("跳过缺少密码或协议字段的自动登录账号: " + Account);
+                            continue;
+                        }
+                        BotConfiguration.MiraiProtocol Protocol = BotConfiguration.MiraiProtocol.valueOf(protocol.toUpperCase(Locale.ROOT));
+                        plugin.runTaskAsync(() -> {
+                            if (!running.get()) return;
                             logger.info(MessageFormat.format("自动登录机器人账号: {0} 协议: {1}", Account, Protocol.name()));
                             MiraiBot.doBotLogin(Account, Password, Protocol);
-                        } catch (IllegalArgumentException ex){
-                            logger.warning("读取自动登录文件时发现未知的协议类型，请修改: " + configuration.getProtocol());
-                        }
+                        });
+                    } catch (Exception e) {
+                        logger.warning("跳过无效的自动登录条目: " + e);
                     }
                 }
             } catch (IOException e){
@@ -106,17 +155,18 @@ public class MiraiAutoLogin implements IMiraiAutoLogin {
         plugin.getServer().getScheduler().buildTask(plugin, thread).schedule();
     }
 
+    @Override
+    public void stopAutoLogin() {
+        running.set(false);
+    }
+
     @SuppressWarnings("ExtractMethodRecommender")
     @Override
-    public boolean addAutoLoginBot(long Account, String Password, String Protocol){
+    public synchronized boolean addAutoLoginBot(long Account, String Password, String Protocol){
         try {
-            // 获取现有的机器人列表
-            Yaml yaml = new Yaml(new CustomClassLoaderConstructor(MiraiAutoLogin.class.getClassLoader(), new LoaderOptions()));
-            InputStream inputStream = Files.newInputStream(AutoLoginFile.toPath());
-            AutoLoginObject data = yaml.loadAs(inputStream, AutoLoginObject.class);
-            if(data.getAccounts() == null){
-                data.setAccounts(new ArrayList<>());
-            }
+            AutoLoginObject data = new AutoLoginObject();
+            List<AutoLoginObject.Accounts> accounts = loadAutoLoginListVelocity();
+            accounts.removeIf(bot -> bot.getAccount() == Account);
 
             // 新建用于添加进去的Map
             AutoLoginObject.Accounts account = new AutoLoginObject.Accounts();
@@ -133,23 +183,14 @@ public class MiraiAutoLogin implements IMiraiAutoLogin {
             // configuration 节点
             AutoLoginObject.Configuration configuration = new AutoLoginObject.Configuration();
             configuration.setDevice("device.json");
-            configuration.setProtocol(Protocol.toUpperCase());
+            configuration.setProtocol(Protocol.toUpperCase(Locale.ROOT));
             account.setConfiguration(configuration);
 
             // 添加
-            List<AutoLoginObject.Accounts> accounts = data.getAccounts();
             accounts.add(account);
             data.setAccounts(accounts);
-            Yaml yaml1 = new Yaml(new CustomClassLoaderConstructor(MiraiAutoLogin.class.getClassLoader(), new LoaderOptions()));
-
-            File writeName = AutoLoginFile;
-            try (FileWriter writer = new FileWriter(writeName);
-                 BufferedWriter out = new BufferedWriter(writer)
-            ) {
-                out.write(yaml1.dumpAs(data, Tag.MAP, DumperOptions.FlowStyle.BLOCK));
-                out.flush();
-            }
-        } catch (IOException e) {
+            saveAtomically(data);
+        } catch (Exception e) {
             Utils.resolveException(e, logger, "保存自动登录文件时出现异常！");
             return false;
         }
@@ -157,36 +198,22 @@ public class MiraiAutoLogin implements IMiraiAutoLogin {
     }
 
     @Override
-    public boolean deleteAutoLoginBot(long Account){
+    public synchronized boolean deleteAutoLoginBot(long Account){
         try {
-            // 获取现有的机器人列表
-            Yaml yaml = new Yaml(new CustomClassLoaderConstructor(MiraiAutoLogin.class.getClassLoader(), new LoaderOptions()));
-            InputStream inputStream = Files.newInputStream(AutoLoginFile.toPath());
-            AutoLoginObject data = yaml.loadAs(inputStream, AutoLoginObject.class);
-            if(data.getAccounts() == null){
-                data.setAccounts(new ArrayList<>());
-            }
-
-            for (AutoLoginObject.Accounts bots : data.getAccounts()) {
-                if (bots.getAccount() == Account) {
-                    data.getAccounts().remove(bots);
-                    break;
-                }
-            }
-
-            Yaml yaml1 = new Yaml(new CustomClassLoaderConstructor(MiraiAutoLogin.class.getClassLoader(), new LoaderOptions()));
-
-            File writeName = AutoLoginFile;
-            try (FileWriter writer = new FileWriter(writeName);
-                 BufferedWriter out = new BufferedWriter(writer)
-            ) {
-                out.write(yaml1.dumpAs(data, Tag.MAP, DumperOptions.FlowStyle.BLOCK));
-                out.flush();
-            }
-        } catch (IOException e) {
+            AutoLoginObject data = new AutoLoginObject();
+            List<AutoLoginObject.Accounts> accounts = loadAutoLoginListVelocity();
+            accounts.removeIf(bot -> bot.getAccount() == Account);
+            data.setAccounts(accounts);
+            saveAtomically(data);
+        } catch (Exception e) {
             Utils.resolveException(e, logger, "保存自动登录文件时出现异常！");
             return false;
         }
         return true;
+    }
+
+    private static void saveAtomically(AutoLoginObject data) throws IOException {
+        Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
+        Utils.writeStringAtomically(AutoLoginFile.toPath(), yaml.dumpAs(data, Tag.MAP, DumperOptions.FlowStyle.BLOCK));
     }
 }

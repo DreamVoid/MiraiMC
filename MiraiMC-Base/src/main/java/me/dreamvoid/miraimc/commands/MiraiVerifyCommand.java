@@ -7,6 +7,10 @@ import java.util.NoSuchElementException;
 public class MiraiVerifyCommand implements ICommandExecutor {
     @Override
     public boolean onCommand(ICommandSender sender, String[] args) {
+        if (!sender.hasPermission("miraimc.command.miraiverify")) {
+            sender.sendMessage("&c你没有足够的权限使用此命令！");
+            return true;
+        }
         if (args.length == 0) {
             sender.sendMessage("此命令用于处理机器人登录验证请求。");
             return true;
@@ -52,8 +56,10 @@ public class MiraiVerifyCommand implements ICommandExecutor {
                     break;
                 }
             }
-        } catch (NoSuchElementException e){
+        } catch (NoSuchElementException e) {
             sender.sendMessage("&c找不到指定的机器人QQ！");
+        } catch (NumberFormatException e) {
+            sender.sendMessage("&c无效的机器人QQ号！");
         }
         return true;
     }

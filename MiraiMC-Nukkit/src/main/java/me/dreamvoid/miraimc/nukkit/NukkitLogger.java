@@ -10,6 +10,7 @@ import java.util.logging.*;
 @SuppressWarnings("deprecation")
 public class NukkitLogger extends Logger {
     private final cn.nukkit.utils.Logger logger;
+
     /**
      * Protected method to construct a logger for a named subsystem.
      * <p>
@@ -67,9 +68,9 @@ public class NukkitLogger extends Logger {
     @Override
     public void log(LogRecord record) {
         logger.debug("Unsupported method \"log(LogRecord record)\" is being called.");
-        if(record.getLevel() != Level.INFO && record.getLevel() != Level.WARNING && record.getLevel() != Level.SEVERE){
+        if (record.getLevel() != Level.INFO && record.getLevel() != Level.WARNING && record.getLevel() != Level.SEVERE) {
             logger.info(record.getMessage());
-        } else if(record.getLevel() == Level.SEVERE) {
+        } else if (record.getLevel() == Level.SEVERE) {
             logger.error(record.getMessage());
         } else {
             logger.log(LogLevel.valueOf(record.getLevel().getName()), record.getMessage());
@@ -79,9 +80,9 @@ public class NukkitLogger extends Logger {
     @Override
     public void log(Level level, String msg) {
         logger.debug("Unsupported method \"log(Level level, String msg)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
+        if (level != Level.INFO && level != Level.WARNING && level != Level.SEVERE) {
             logger.info(msg);
-        } else if(level == Level.SEVERE) {
+        } else if (level == Level.SEVERE) {
             logger.error(msg);
         } else {
             logger.log(LogLevel.valueOf(level.getName()), msg);
@@ -91,9 +92,9 @@ public class NukkitLogger extends Logger {
     @Override
     public void log(Level level, Supplier<String> msgSupplier) {
         logger.debug("Unsupported method \"log(Level level, Supplier<String> msgSupplier)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
+        if (level != Level.INFO && level != Level.WARNING && level != Level.SEVERE) {
             logger.info(msgSupplier.get());
-        } else if(level == Level.SEVERE) {
+        } else if (level == Level.SEVERE) {
             logger.error(msgSupplier.get());
         } else {
             logger.log(LogLevel.valueOf(level.getName()), msgSupplier.get());
@@ -115,125 +116,101 @@ public class NukkitLogger extends Logger {
     @Override
     public void log(Level level, String msg, Throwable thrown) {
         logger.debug("Unsupported method \"log(Level level, String msg, Throwable thrown)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
+        if (level != Level.INFO && level != Level.WARNING && level != Level.SEVERE) {
             logger.info(msg, thrown);
-        } else if(level == Level.SEVERE) {
-            logger.error(msg,thrown);
+        } else if (level == Level.SEVERE) {
+            logger.error(msg, thrown);
         } else {
-            logger.log(LogLevel.valueOf(level.getName()), msg,thrown);
+            logger.log(LogLevel.valueOf(level.getName()), msg, thrown);
         }
     }
 
     @Override
     public void log(Level level, Throwable thrown, Supplier<String> msgSupplier) {
         logger.debug("Unsupported method \"log(Level level, Throwable thrown, Supplier<String> msgSupplier)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
+        if (level != Level.INFO && level != Level.WARNING && level != Level.SEVERE) {
             logger.info(msgSupplier.get(), thrown);
-        } else if(level == Level.SEVERE) {
-            logger.error(msgSupplier.get(),thrown);
+        } else if (level == Level.SEVERE) {
+            logger.error(msgSupplier.get(), thrown);
         } else {
-            logger.log(LogLevel.valueOf(level.getName()), msgSupplier.get(),thrown);
+            logger.log(LogLevel.valueOf(level.getName()), msgSupplier.get(), thrown);
         }
     }
 
     @Override
     public void logp(Level level, String sourceClass, String sourceMethod, String msg) {
         logger.debug("Unsupported method \"logp(Level level, String sourceClass, String sourceMethod, String msg)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msg);
-        } else logger.log(LogLevel.valueOf(level.getName()), msg);
+        log(level, msg);
     }
 
     @Override
     public void logp(Level level, String sourceClass, String sourceMethod, Supplier<String> msgSupplier) {
         logger.debug("Unsupported method \"logp(Level level, String sourceClass, String sourceMethod, Supplier<String> msgSupplier)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msgSupplier.get());
-        } else logger.log(LogLevel.valueOf(level.getName()), msgSupplier.get());
+        log(level, msgSupplier);
     }
 
     @Override
     public void logp(Level level, String sourceClass, String sourceMethod, String msg, Object param1) {
         logger.debug("Unsupported method \"logp(Level level, String sourceClass, String sourceMethod, String msg, Object param1)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msg);
-        } else logger.log(LogLevel.valueOf(level.getName()), msg);
+        log(level, msg);
     }
 
     @Override
     public void logp(Level level, String sourceClass, String sourceMethod, String msg, Object[] params) {
         logger.debug("Unsupported method \"logp(Level level, String sourceClass, String sourceMethod, String msg, Object[] params)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msg);
-        } else logger.log(LogLevel.valueOf(level.getName()), msg);
+        log(level, msg);
     }
 
     @Override
     public void logp(Level level, String sourceClass, String sourceMethod, String msg, Throwable thrown) {
         logger.debug("Unsupported method \"logp(Level level, String sourceClass, String sourceMethod, String msg, Throwable thrown)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msg, thrown);
-        } else logger.log(LogLevel.valueOf(level.getName()), msg, thrown);
+        log(level, msg, thrown);
     }
 
     @Override
     public void logp(Level level, String sourceClass, String sourceMethod, Throwable thrown, Supplier<String> msgSupplier) {
         logger.debug("Unsupported method \"logp(Level level, String sourceClass, String sourceMethod, Throwable thrown, Supplier<String> msgSupplier)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msgSupplier.get(), thrown);
-        } else logger.log(LogLevel.valueOf(level.getName()), msgSupplier.get(), thrown);
+        log(level, thrown, msgSupplier);
     }
 
     @Override
     @Deprecated
     public void logrb(Level level, String sourceClass, String sourceMethod, String bundleName, String msg) {
         logger.debug("Unsupported method \"logrb(Level level, String sourceClass, String sourceMethod, String bundleName, String msg)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msg);
-        } else logger.log(LogLevel.valueOf(level.getName()), msg);
+        log(level, msg);
     }
 
     @Override
     @Deprecated
     public void logrb(Level level, String sourceClass, String sourceMethod, String bundleName, String msg, Object param1) {
         logger.debug("Unsupported method \"logrb(Level level, String sourceClass, String sourceMethod, String bundleName, String msg, Object param1)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msg);
-        } else logger.log(LogLevel.valueOf(level.getName()), msg);
+        log(level, msg);
     }
 
     @Override
     @Deprecated
     public void logrb(Level level, String sourceClass, String sourceMethod, String bundleName, String msg, Object[] params) {
         logger.debug("Unsupported method \"logrb(Level level, String sourceClass, String sourceMethod, String bundleName, String msg, Object[] params)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msg);
-        } else logger.log(LogLevel.valueOf(level.getName()), msg);
+        log(level, msg);
     }
 
     @Override
     public void logrb(Level level, String sourceClass, String sourceMethod, ResourceBundle bundle, String msg, Object... params) {
         logger.debug("Unsupported method \"logrb(Level level, String sourceClass, String sourceMethod, ResourceBundle bundle, String msg, Object... params)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msg);
-        } else logger.log(LogLevel.valueOf(level.getName()), msg);
+        log(level, msg);
     }
 
     @Override
     @Deprecated
     public void logrb(Level level, String sourceClass, String sourceMethod, String bundleName, String msg, Throwable thrown) {
         logger.debug("Unsupported method \"logrb(Level level, String sourceClass, String sourceMethod, String bundleName, String msg, Throwable thrown)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msg, thrown);
-        } else logger.log(LogLevel.valueOf(level.getName()), msg, thrown);
+        log(level, msg, thrown);
     }
 
     @Override
     public void logrb(Level level, String sourceClass, String sourceMethod, ResourceBundle bundle, String msg, Throwable thrown) {
         logger.debug("Unsupported method \"logrb(Level level, String sourceClass, String sourceMethod, ResourceBundle bundle, String msg, Throwable thrown)\" is being called.");
-        if(level != Level.INFO && level != Level.WARNING && level != Level.SEVERE){
-            logger.info(msg, thrown);
-        } else logger.log(LogLevel.valueOf(level.getName()), msg, thrown);
+        log(level, msg, thrown);
     }
 
     @Override

@@ -1,6 +1,7 @@
 package me.dreamvoid.miraimc.bukkit.event.message;
 
 import net.mamoe.mirai.event.events.BeforeImageUploadEvent;
+import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
@@ -9,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
  * (Bukkit) 消息 - 图片上传前
  */
 @SuppressWarnings("unused")
-public class MiraiBeforeImageUploadEvent extends Event {
+public class MiraiBeforeImageUploadEvent extends Event implements Cancellable {
 
     public MiraiBeforeImageUploadEvent(BeforeImageUploadEvent event) {
         super(true);
@@ -63,6 +64,18 @@ public class MiraiBeforeImageUploadEvent extends Event {
      * @return 图片大小
      */
     public long getImageSize() { return event.getSource().getSize(); }
+
+    @Override
+    public boolean isCancelled() {
+        return event.isCancelled();
+    }
+
+    @Override
+    public void setCancelled(boolean cancel) {
+        if (cancel) {
+            event.cancel();
+        }
+    }
 
     /**
      * 获取原始事件内容<br>

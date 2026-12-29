@@ -1,5 +1,6 @@
 package me.dreamvoid.miraimc.paper;
 
+import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
@@ -19,12 +20,11 @@ import java.util.concurrent.TimeUnit;
 public class PaperPlugin extends BukkitPlugin {
     private final LibraryLoader loader;
 
-    public PaperPlugin(){
+    public PaperPlugin() {
         super();
         loader = new LibraryLoader((URLClassLoader) getClassLoader().getParent());
     }
 
-    @SuppressWarnings("UnstableApiUsage")
     @Override
     public void onEnable() {
         super.onEnable();
@@ -33,9 +33,39 @@ public class PaperPlugin extends BukkitPlugin {
         LifecycleEventManager<Plugin> manager = this.getLifecycleManager();
         manager.registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             final Commands commands = event.registrar();
-            commands.register("mirai", "MiraiMC Bot Command.", (stack, args) -> new MiraiCommand().onCommand(convertSender(stack), args));
-            commands.register("miraimc", "MiraiMC Plugin Command.", (stack, args) -> new MiraiMcCommand().onCommand(convertSender(stack), args));
-            commands.register("miraiverify", "MiraiMC LoginVerify Command.", (stack, args) -> new MiraiVerifyCommand().onCommand(convertSender(stack), args));
+            commands.register("mirai", "MiraiMC Bot Command.", new BasicCommand() {
+                @Override
+                public String permission() {
+                    return "miraimc.command.mirai";
+                }
+
+                @Override
+                public void execute(CommandSourceStack stack, String[] args) {
+                    new MiraiCommand().onCommand(convertSender(stack), args);
+                }
+            });
+            commands.register("miraimc", "MiraiMC Plugin Command.", new BasicCommand() {
+                @Override
+                public String permission() {
+                    return "miraimc.command.miraimc";
+                }
+
+                @Override
+                public void execute(CommandSourceStack stack, String[] args) {
+                    new MiraiMcCommand().onCommand(convertSender(stack), args);
+                }
+            });
+            commands.register("miraiverify", "MiraiMC LoginVerify Command.", new BasicCommand() {
+                @Override
+                public String permission() {
+                    return "miraimc.command.miraiverify";
+                }
+
+                @Override
+                public void execute(CommandSourceStack stack, String[] args) {
+                    new MiraiVerifyCommand().onCommand(convertSender(stack), args);
+                }
+            });
         });
     }
 
@@ -69,8 +99,8 @@ public class PaperPlugin extends BukkitPlugin {
         return "Paper";
     }
 
-    @SuppressWarnings({"UnstableApiUsage", "deprecation"})
-    private static ICommandSender convertSender(CommandSourceStack stack){
+    @SuppressWarnings({"deprecation"})
+    private static ICommandSender convertSender(CommandSourceStack stack) {
         return new ICommandSender() {
             @Override
             public void sendMessage(String message) {

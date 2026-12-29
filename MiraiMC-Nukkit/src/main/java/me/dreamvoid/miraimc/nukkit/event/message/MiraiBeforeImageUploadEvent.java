@@ -60,6 +60,14 @@ public class MiraiBeforeImageUploadEvent extends Event {
      */
     public long getImageSize() { return event.getSource().getSize(); }
 
+    public boolean isCancelled() {
+        return event.isCancelled();
+    }
+
+    public void cancel() {
+        event.cancel();
+    }
+
     /**
      * 获取原始事件内容<br>
      * [!] 不推荐使用

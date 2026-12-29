@@ -32,7 +32,7 @@ public class BukkitPlugin extends JavaPlugin implements Platform {
     private final PluginConfig config;
     private final LibraryLoader loader;
 
-    public BukkitPlugin(){
+    public BukkitPlugin() {
         lifeCycle = new LifeCycle(this);
         lifeCycle.startUp(getLogger());
         config = new BukkitConfig(this);
@@ -57,19 +57,19 @@ public class BukkitPlugin extends JavaPlugin implements Platform {
             lifeCycle.postLoad();
 
             // 监听事件
-            if(config.General_LogEvents){
+            if (config.General_LogEvents) {
                 getLogger().info("正在注册事件监听器.");
                 Bukkit.getPluginManager().registerEvents(new Events(), this);
             }
 
             // bStats统计
             //noinspection deprecation
-            if(config.General_AllowBStats && !getDescription().getVersion().contains("dev")) {
+            if (config.General_AllowBStats && !getDescription().getVersion().contains("dev")) {
                 getLogger().info("正在初始化 bStats 统计.");
                 int pluginId = 11534;
                 new Metrics(this, pluginId);
             }
-        } catch (Exception e){
+        } catch (Exception e) {
             Utils.resolveException(e, getLogger(), "加载 MiraiMC 阶段 2 时出现异常！");
         }
     }
@@ -106,115 +106,118 @@ public class BukkitPlugin extends JavaPlugin implements Platform {
     public List<String> onTabComplete(@NotNull CommandSender sender, Command command, @NotNull String alias, String[] args) {
         List<String> result = new ArrayList<>();
 
-        switch (command.getName().toLowerCase()){
-            case "mirai":{
-                if(args.length == 1){
+        switch (command.getName().toLowerCase()) {
+            case "mirai": {
+                if (args.length == 1) {
                     String[] list = new String[]{"login", "logout", "list", "sendfriendmessage", "sendgroupmessage", "sendfriendnudge", "uploadimage", "checkonline", "autologin", "help"};
-                    for(String s : list){
-                        if(s.startsWith(args[0])) result.add(s);
+                    for (String s : list) {
+                        if (s.startsWith(args[0])) result.add(s);
                     }
                 }
 
-                if(args.length == 2 && sender.hasPermission("miraimc.command.mirai." + args[0].toLowerCase())){
+                if (args.length == 2 && sender.hasPermission("miraimc.command.mirai." + args[0].toLowerCase())) {
                     // 1
                     List<String> list1 = Arrays.asList("login", "logout", "sendfriendmessage", "sendgroupmessage", "sendfriendnudge", "uploadimage", "checkonline");
-                    if(list1.contains(args[0].toLowerCase())){
-                        for(Long l : MiraiBot.getOnlineBots()){
-                            if(String.valueOf(l).startsWith(args[1])) result.add(String.valueOf(l));
+                    if (list1.contains(args[0].toLowerCase())) {
+                        for (Long l : MiraiBot.getOnlineBots()) {
+                            if (String.valueOf(l).startsWith(args[1])) result.add(String.valueOf(l));
                         }
                     }
 
                     // 2
-                    if("autologin".equalsIgnoreCase(args[0])){
+                    if ("autologin".equalsIgnoreCase(args[0])) {
                         String[] list = new String[]{"add", "list", "remove"};
-                        for(String s : list){
-                            if(s.startsWith(args[1])) result.add(s);
+                        for (String s : list) {
+                            if (s.startsWith(args[1])) result.add(s);
                         }
                     }
                 }
 
-                if(args.length == 3 && sender.hasPermission("miraimc.command.mirai." + args[0].toLowerCase())){
+                if (args.length == 3 && sender.hasPermission("miraimc.command.mirai." + args[0].toLowerCase())) {
                     // 1
                     List<String> list1 = Arrays.asList("sendfriendmessage", "sendfriendnudge");
-                    if(list1.contains(args[1].toLowerCase())){
+                    if (list1.contains(args[0].toLowerCase())) {
                         try {
                             for (Long l : MiraiBot.getBot(Long.parseLong(args[1])).getFriendList()) {
                                 if (String.valueOf(l).startsWith(args[2])) result.add(String.valueOf(l));
                             }
-                        } catch (NoSuchElementException ignored) {}
+                        } catch (NoSuchElementException | NumberFormatException ignored) {
+                        }
                     }
 
                     // 2
-                    if("sendgroupmessage".equalsIgnoreCase(args[1])){
+                    if ("sendgroupmessage".equalsIgnoreCase(args[0])) {
                         try {
                             for (Long l : MiraiBot.getBot(Long.parseLong(args[1])).getGroupList()) {
                                 if (String.valueOf(l).startsWith(args[2])) result.add(String.valueOf(l));
                             }
-                        } catch (NoSuchElementException ignored) {}
+                        } catch (NoSuchElementException | NumberFormatException ignored) {
+                        }
                     }
 
                     // 3
-                    if(args[0].equalsIgnoreCase("autologin")) {
+                    if (args[0].equalsIgnoreCase("autologin")) {
                         // 1
-                        if("add".equalsIgnoreCase(args[1])){
-                            for(Long l : MiraiBot.getOnlineBots()){
-                                if(String.valueOf(l).startsWith(args[2])) result.add(String.valueOf(l));
+                        if ("add".equalsIgnoreCase(args[1])) {
+                            for (Long l : MiraiBot.getOnlineBots()) {
+                                if (String.valueOf(l).startsWith(args[2])) result.add(String.valueOf(l));
                             }
                         }
 
                         // 2
                         if ("remove".equalsIgnoreCase(args[1])) {
                             List<String> accounts = MiraiAutoLogin.loadAutoLoginList().stream().map(map -> String.valueOf(map.get("account"))).toList();
-                            for(String s : accounts){
-                                if(s.startsWith(args[2])) result.add(s);
+                            for (String s : accounts) {
+                                if (s.startsWith(args[2])) result.add(s);
                             }
                         }
                     }
                 }
 
-                if(args.length == 4 && sender.hasPermission("miraimc.command.mirai." + args[0].toLowerCase())){
-                    if("login".equalsIgnoreCase(args[0])){
+                if (args.length == 4 && sender.hasPermission("miraimc.command.mirai." + args[0].toLowerCase())) {
+                    if ("login".equalsIgnoreCase(args[0])) {
                         result = MiraiBot.getAvailableProtocol();
                     }
                 }
 
-                if(args.length == 5 && sender.hasPermission("miraimc.command.mirai." + args[0].toLowerCase())){
-                    if("autologin".equalsIgnoreCase(args[0]) && "add".equalsIgnoreCase(args[1])){
+                if (args.length == 5 && sender.hasPermission("miraimc.command.mirai." + args[0].toLowerCase())) {
+                    if ("autologin".equalsIgnoreCase(args[0]) && "add".equalsIgnoreCase(args[1])) {
                         result = MiraiBot.getAvailableProtocol();
                     }
                 }
 
                 return result;
             }
-            case "miraimc":{
-                if(args.length == 1){
+            case "miraimc": {
+                if (args.length == 1) {
                     String[] list = new String[]{"bind", "reload"};
-                    for(String s : list){
-                        if(s.startsWith(args[0])) result.add(s);
+                    for (String s : list) {
+                        if (s.startsWith(args[0])) result.add(s);
                     }
                 }
 
-                if(args.length == 2){
-                    if("bind".equalsIgnoreCase(args[0])){
+                if (args.length == 2) {
+                    if ("bind".equalsIgnoreCase(args[0])) {
                         String[] list = new String[]{"add", "getplayer", "getqq", "removeplayer", "removeqq"};
-                        for(String s : list){
-                            if(s.startsWith(args[1])) result.add(s);
+                        for (String s : list) {
+                            if (s.startsWith(args[1])) result.add(s);
                         }
                     }
                 }
 
-                if(args.length == 3){
+                if (args.length == 3 && sender.hasPermission("miraimc.command.miraimc.bind")) {
                     List<String> list = Arrays.asList("add", "getplayer", "removeplayer");
-                    if("bind".equalsIgnoreCase(args[0]) && list.contains(args[1].toLowerCase())){
-                        for(Player p : Bukkit.getOnlinePlayers()){
-                            if(p.getName().startsWith(args[2])) result.add(p.getName());
+                    if ("bind".equalsIgnoreCase(args[0]) && list.contains(args[1].toLowerCase())) {
+                        for (Player p : Bukkit.getOnlinePlayers()) {
+                            if (p.getName().startsWith(args[2])) result.add(p.getName());
                         }
                     }
                 }
 
                 return result;
             }
-            default:return super.onTabComplete(sender,command,alias,args);
+            default:
+                return super.onTabComplete(sender, command, alias, args);
         }
     }
 
@@ -231,6 +234,11 @@ public class BukkitPlugin extends JavaPlugin implements Platform {
     @Override
     public void runTaskAsync(Runnable task) {
         getServer().getScheduler().runTaskAsynchronously(this, task);
+    }
+
+    @Override
+    public void runTask(Runnable task) {
+        getServer().getScheduler().runTask(this, task);
     }
 
     @Override
@@ -272,7 +280,7 @@ public class BukkitPlugin extends JavaPlugin implements Platform {
     }
 
     @Override
-    public ClassLoader getPluginClassLoader(){
+    public ClassLoader getPluginClassLoader() {
         return this.getClassLoader();
     }
 

@@ -30,14 +30,15 @@ public class ListCommand extends BaseSubCommand {
 
     @Override
     public boolean execute(CommandSender sender, String label, String[] args) {
-        sender.sendMessage(TextFormat.colorize('&',"&a存在的机器人: "));
+        sender.sendMessage(TextFormat.colorize('&', "&a存在的机器人: "));
         List<Long> BotList = MiraiBot.getOnlineBots();
-        for (long bots : BotList){
-            Bot bot = Bot.getInstance(bots);
-            if(bot.isOnline()){
-                sender.sendMessage(TextFormat.colorize('&', "&b"+bot.getId() + "&r &7-&r &6"+Bot.getInstance(bots).getNick()));
+        for (long bots : BotList) {
+            Bot bot = Bot.getInstanceOrNull(bots);
+            if (bot == null) continue;
+            if (bot.isOnline()) {
+                sender.sendMessage(TextFormat.colorize('&', "&b" + bot.getId() + "&r &7-&r &6" + Bot.getInstance(bots).getNick()));
             } else {
-                sender.sendMessage(TextFormat.colorize('&', "&b"+bot.getId() + "&r &7-&r &c离线"));
+                sender.sendMessage(TextFormat.colorize('&', "&b" + bot.getId() + "&r &7-&r &c离线"));
             }
         }
         return true;

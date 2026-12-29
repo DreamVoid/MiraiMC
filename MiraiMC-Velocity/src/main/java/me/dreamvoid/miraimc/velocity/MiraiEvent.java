@@ -154,8 +154,8 @@ public class MiraiEvent implements IMiraiEvent {
         NudgeEventListener = GlobalEventChannel.INSTANCE.subscribeAlways(NudgeEvent.class, event -> server.getEventManager().fire(new MiraiNudgeEvent(event)));
 
         // 群
-        BotLeaveActiveEventListener = GlobalEventChannel.INSTANCE.subscribeAlways(BotLeaveEvent.Active.class, event -> server.getEventManager().fire(new MiraiBotLeaveEvent(event)));
-        BotLeaveKickEventListener = GlobalEventChannel.INSTANCE.subscribeAlways(BotLeaveEvent.Kick.class, event -> server.getEventManager().fire(new MiraiBotLeaveEvent(event)));
+        BotLeaveActiveEventListener = GlobalEventChannel.INSTANCE.subscribeAlways(BotLeaveEvent.Active.class, event -> server.getEventManager().fire(new MiraiBotLeaveEvent.Active(event)));
+        BotLeaveKickEventListener = GlobalEventChannel.INSTANCE.subscribeAlways(BotLeaveEvent.Kick.class, event -> server.getEventManager().fire(new MiraiBotLeaveEvent.Kick(event)));
         BotGroupPermissionChangeEventListener = GlobalEventChannel.INSTANCE.subscribeAlways(BotGroupPermissionChangeEvent.class, event -> server.getEventManager().fire(new MiraiBotGroupPermissionChangeEvent(event)));
         BotMuteEventListener = GlobalEventChannel.INSTANCE.subscribeAlways(BotMuteEvent.class, event -> server.getEventManager().fire(new MiraiBotMuteEvent(event)));
         BotUnmuteEventListener = GlobalEventChannel.INSTANCE.subscribeAlways(BotUnmuteEvent.class, event -> server.getEventManager().fire(new MiraiBotUnmuteEvent(event)));

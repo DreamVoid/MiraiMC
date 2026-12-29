@@ -1,9 +1,7 @@
 package me.dreamvoid.miraimc.nukkit.commands.miraimcsubcommand;
 
-import cn.nukkit.OfflinePlayer;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.command.data.CommandParameter;
-import cn.nukkit.scheduler.AsyncTask;
 import cn.nukkit.utils.TextFormat;
 import me.dreamvoid.miraimc.api.MiraiMC;
 import me.dreamvoid.miraimc.nukkit.commands.base.BaseSubCommand;
@@ -31,81 +29,116 @@ public class BindCommand extends BaseSubCommand {
 
     @Override
     public boolean execute(CommandSender sender, String label, String[] args) {
-        if(args.length >= 2){
-            switch (args[1].toLowerCase()){
+        if (args.length >= 2) {
+            switch (args[1].toLowerCase()) {
                 case "add": {
-                    if(args.length>=4){
-                        plugin.getServer().getScheduler().scheduleAsyncTask(plugin, new AsyncTask() {
-                            @Override
-                            public void onRun() {
-                                UUID uuid = plugin.getServer().getOfflinePlayer(args[2]).getUniqueId();
-                                long qqid = Long.parseLong(args[3]);
-                                MiraiMC.Bind.addBind(uuid,qqid);
-                                sender.sendMessage(TextFormat.colorize('&',"&a已添加绑定！"));
+                    if (args.length >= 4) {
+                        long qqid;
+                        try {
+                            qqid = Long.parseLong(args[3]);
+                        } catch (NumberFormatException e) {
+                            sender.sendMessage(TextFormat.colorize('&', "&c无效的QQ号！"));
+                            break;
+                        }
+                        UUID uuid = plugin.getServer().getOfflinePlayer(args[2]).getUniqueId();
+                        final long finalQqid = qqid;
+                        plugin.runTaskAsync(() -> {
+                            try {
+                                MiraiMC.Bind.addBind(uuid, finalQqid);
+                                plugin.runTask(() -> sender.sendMessage(TextFormat.colorize('&', "&a已添加绑定！")));
+                            } catch (Exception e) {
+                                plugin.runTask(() -> sender.sendMessage(TextFormat.colorize('&', "&c添加绑定失败: " + e.getMessage())));
                             }
                         });
-                    } else sender.sendMessage(TextFormat.colorize('&',"&c无效的参数！用法: /miraimc bind add <玩家名> <QQ号>"));
+                    } else
+                        sender.sendMessage(TextFormat.colorize('&', "&c无效的参数！用法: /miraimc bind add <玩家名> <QQ号>"));
                     break;
                 }
-                case "removeplayer":{
-                    if(args.length>=3){
-                        plugin.getServer().getScheduler().scheduleAsyncTask(plugin, new AsyncTask() {
-                            @Override
-                            public void onRun() {
-                                UUID uuid = plugin.getServer().getOfflinePlayer(args[2]).getUniqueId();
+                case "removeplayer": {
+                    if (args.length >= 3) {
+                        UUID uuid = plugin.getServer().getOfflinePlayer(args[2]).getUniqueId();
+                        plugin.runTaskAsync(() -> {
+                            try {
                                 MiraiMC.Bind.removeBind(uuid);
-                                sender.sendMessage(TextFormat.colorize('&',"&a已移除相应绑定！"));
+                                plugin.runTask(() -> sender.sendMessage(TextFormat.colorize('&', "&a已移除相应绑定！")));
+                            } catch (Exception e) {
+                                plugin.runTask(() -> sender.sendMessage(TextFormat.colorize('&', "&c移除绑定失败: " + e.getMessage())));
                             }
                         });
-                    } else sender.sendMessage(TextFormat.colorize('&',"&c无效的参数！用法: /miraimc bind removeplayer <玩家名>"));
+                    } else
+                        sender.sendMessage(TextFormat.colorize('&', "&c无效的参数！用法: /miraimc bind removeplayer <玩家名>"));
                     break;
                 }
-                case "removeqq":{
-                    if(args.length>=3){
-                        plugin.getServer().getScheduler().scheduleAsyncTask(plugin, new AsyncTask() {
-                            @Override
-                            public void onRun() {
-                                long qqid = Long.parseLong(args[2]);
-                                MiraiMC.Bind.removeBind(qqid);
-                                sender.sendMessage(TextFormat.colorize('&',"&a已移除相应绑定！"));
+                case "removeqq": {
+                    if (args.length >= 3) {
+                        long qqid;
+                        try {
+                            qqid = Long.parseLong(args[2]);
+                        } catch (NumberFormatException e) {
+                            sender.sendMessage(TextFormat.colorize('&', "&c无效的QQ号！"));
+                            break;
+                        }
+                        final long finalQqid = qqid;
+                        plugin.runTaskAsync(() -> {
+                            try {
+                                MiraiMC.Bind.removeBind(finalQqid);
+                                plugin.runTask(() -> sender.sendMessage(TextFormat.colorize('&', "&a已移除相应绑定！")));
+                            } catch (Exception e) {
+                                plugin.runTask(() -> sender.sendMessage(TextFormat.colorize('&', "&c移除绑定失败: " + e.getMessage())));
                             }
                         });
-                    } else sender.sendMessage(TextFormat.colorize('&',"&c无效的参数！用法: /miraimc bind removeqq <QQ号>"));
+                    } else
+                        sender.sendMessage(TextFormat.colorize('&', "&c无效的参数！用法: /miraimc bind removeqq <QQ号>"));
                     break;
                 }
-                case "getplayer":{
-                    if(args.length>=3){
-                        plugin.getServer().getScheduler().scheduleAsyncTask(plugin, new AsyncTask() {
-                            @Override
-                            public void onRun() {
-                                UUID uuid = plugin.getServer().getOfflinePlayer(args[2]).getUniqueId();
+                case "getplayer": {
+                    if (args.length >= 3) {
+                        UUID uuid = plugin.getServer().getOfflinePlayer(args[2]).getUniqueId();
+                        plugin.runTaskAsync(() -> {
+                            try {
                                 long qqId = MiraiMC.Bind.getBind(uuid);
-                                if(qqId!=0){
-                                    sender.sendMessage(TextFormat.colorize('&',"&a绑定的QQ号："+qqId));
-                                } else sender.sendMessage(TextFormat.colorize('&',"&c未找到符合条件的记录！"));
+                                plugin.runTask(() -> {
+                                    if (qqId != 0) {
+                                        sender.sendMessage(TextFormat.colorize('&', "&a绑定的QQ号：" + qqId));
+                                    } else sender.sendMessage(TextFormat.colorize('&', "&c未找到符合条件的记录！"));
+                                });
+                            } catch (Exception e) {
+                                plugin.runTask(() -> sender.sendMessage(TextFormat.colorize('&', "&c查询绑定失败: " + e.getMessage())));
                             }
                         });
-                    } else sender.sendMessage(TextFormat.colorize('&',"&c无效的参数！用法: /miraimc bind getplayer <玩家名>"));
+                    } else
+                        sender.sendMessage(TextFormat.colorize('&', "&c无效的参数！用法: /miraimc bind getplayer <玩家名>"));
                     break;
                 }
-                case "getqq":{
-                    if(args.length>=3){
-                        plugin.getServer().getScheduler().scheduleAsyncTask(plugin, new AsyncTask() {
-                            @Override
-                            public void onRun() {
-                                long qqid = Long.parseLong(args[2]);
-                                UUID uuid = MiraiMC.Bind.getBind(qqid);
-                                if(uuid != null){
-                                    OfflinePlayer player = (OfflinePlayer) plugin.getServer().getOfflinePlayer(uuid); // 对于此方法来说，任何玩家都存在. 亲测是真的
-                                    sender.sendMessage(TextFormat.colorize('&',"&a绑定的玩家名："+player.getName()));
-                                } else sender.sendMessage(TextFormat.colorize('&',"&c未找到符合条件的记录！"));
+                case "getqq": {
+                    if (args.length >= 3) {
+                        long qqid;
+                        try {
+                            qqid = Long.parseLong(args[2]);
+                        } catch (NumberFormatException e) {
+                            sender.sendMessage(TextFormat.colorize('&', "&c无效的QQ号！"));
+                            break;
+                        }
+                        final long finalQqid = qqid;
+                        plugin.runTaskAsync(() -> {
+                            try {
+                                UUID uuid = MiraiMC.Bind.getBind(finalQqid);
+                                plugin.runTask(() -> {
+                                    if (uuid != null) {
+                                        cn.nukkit.IPlayer player = plugin.getServer().getOfflinePlayer(uuid);
+                                        sender.sendMessage(TextFormat.colorize('&', "&a绑定的玩家名：" + (player.getName() != null ? player.getName() : uuid)));
+                                    } else sender.sendMessage(TextFormat.colorize('&', "&c未找到符合条件的记录！"));
+                                });
+                            } catch (Exception e) {
+                                plugin.runTask(() -> sender.sendMessage(TextFormat.colorize('&', "&c查询绑定失败: " + e.getMessage())));
                             }
                         });
-                    } else sender.sendMessage(TextFormat.colorize('&',"&c无效的参数！用法: /miraimc bind getqq <QQ号>"));
+                    } else
+                        sender.sendMessage(TextFormat.colorize('&', "&c无效的参数！用法: /miraimc bind getqq <QQ号>"));
                     break;
                 }
-                default:{
-                    sender.sendMessage(TextFormat.colorize('&',"&c未知或不完整的命令，请输入 /miraimc bind 查看帮助！"));
+                default: {
+                    sender.sendMessage(TextFormat.colorize('&', "&c未知或不完整的命令，请输入 /miraimc bind 查看帮助！"));
                     break;
                 }
             }

@@ -26,7 +26,7 @@
   "plugins": [
     {
       "id": "miraimc",
-      "name": "DreamVoid",
+      "name": "MiraiMC",
       "entrypoint": "me.dreamvoid.miraimc.sponge.SpongePlugin",
       "description": "Mirai for Minecraft server"
     }

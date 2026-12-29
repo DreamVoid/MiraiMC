@@ -16,6 +16,7 @@ import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.md_5.bungee.api.plugin.Command;
 import net.md_5.bungee.api.plugin.Plugin;
 
@@ -33,7 +34,7 @@ public class BungeePlugin extends Plugin implements Platform {
     private final PluginConfig config;
     private final LibraryLoader loader;
 
-    public BungeePlugin(){
+    public BungeePlugin() {
         lifeCycle = new LifeCycle(this);
         lifeCycle.startUp(getLogger());
         config = new BungeeConfig(this);
@@ -90,7 +91,7 @@ public class BungeePlugin extends Plugin implements Platform {
                 int pluginId = 12154;
                 new Metrics(this, pluginId);
             }
-        } catch (Exception e){
+        } catch (Exception e) {
             Utils.resolveException(e, getLogger(), "加载 MiraiMC 阶段 2 时出现异常！");
         }
     }
@@ -102,17 +103,24 @@ public class BungeePlugin extends Plugin implements Platform {
 
     @Override
     public String getPlayerName(UUID uuid) {
-        return getProxy().getPlayer(uuid).getName();
+        ProxiedPlayer player = getProxy().getPlayer(uuid);
+        return player != null ? player.getName() : null;
     }
 
     @Override
     public UUID getPlayerUUID(String name) {
-        return getProxy().getPlayer(name).getUniqueId();
+        ProxiedPlayer player = getProxy().getPlayer(name);
+        return player != null ? player.getUniqueId() : null;
     }
 
     @Override
     public void runTaskAsync(Runnable task) {
-        getProxy().getScheduler().runAsync(this,task);
+        getProxy().getScheduler().runAsync(this, task);
+    }
+
+    @Override
+    public void runTask(Runnable task) {
+        getProxy().getScheduler().runAsync(this, task);
     }
 
     @Override
@@ -180,7 +188,7 @@ public class BungeePlugin extends Plugin implements Platform {
         getProxy().getScheduler().schedule(this, task, delay * 50, period * 50, TimeUnit.MILLISECONDS);
     }
 
-    public static ICommandSender getSender(CommandSender sender){
+    public static ICommandSender getSender(CommandSender sender) {
         return new ICommandSender() {
             @Override
             public void sendMessage(String message) {

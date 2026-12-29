@@ -16,6 +16,10 @@ public interface Platform {
 
     void runTaskAsync(Runnable task);
 
+    default void runTask(Runnable task) {
+        runTaskAsync(task);
+    }
+
     void runTaskLaterAsync(Runnable task, long delay);
 
     void runTaskTimerAsync(Runnable task, long delay, long period);
@@ -40,7 +44,7 @@ public interface Platform {
 
     PluginConfig getPluginConfig();
 
-    default String getUpdateName(){
+    default String getUpdateName() {
         return getType();
     }
 }

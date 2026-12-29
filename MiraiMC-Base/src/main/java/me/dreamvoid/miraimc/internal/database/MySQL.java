@@ -12,13 +12,13 @@ import java.sql.Connection;
 import java.sql.SQLException;
 
 public class MySQL implements Database {
-    private static boolean triedLibrary = false;
+    private static volatile boolean triedLibrary = false;
 
-    private static HikariDataSource ds; // MySQL
+    private static volatile HikariDataSource ds; // MySQL
 
     @Override
-    public void initialize() throws ClassNotFoundException {
-        if(!Utils.findClass("com.zaxxer.hikari.HikariDataSource")){
+    public synchronized void initialize() throws ClassNotFoundException {
+        if (!Utils.findClass("com.zaxxer.hikari.HikariDataSource")) {
             try {
                 MiraiMC.getPlatform().getLibraryLoader().loadLibraryMaven("com.zaxxer", "HikariCP", Utils.getJavaVersion() >= 11 ? "5.1.0" : "4.0.3", MiraiMC.getConfig().General_MavenRepoUrl, MiraiMC.getConfig().PluginDir.toPath().resolve("libraries"));
             } catch (ParserConfigurationException | SAXException | IOException e) {
@@ -27,11 +27,11 @@ public class MySQL implements Database {
         }
 
         String driver;
-        if (Utils.findClass("com.mysql.cj.jdbc.Driver")){
+        if (Utils.findClass("com.mysql.cj.jdbc.Driver")) {
             driver = "com.mysql.cj.jdbc.Driver";
-        } else if (Utils.findClass("com.mysql.jdbc.Driver")){
+        } else if (Utils.findClass("com.mysql.jdbc.Driver")) {
             driver = "com.mysql.jdbc.Driver";
-        } else if(!triedLibrary){
+        } else if (!triedLibrary) {
             try {
                 triedLibrary = true;
                 MiraiMC.getPlatform().getLibraryLoader().loadLibraryMaven("com.mysql", "mysql-connector-j", "9.1.0", MiraiMC.getConfig().General_MavenRepoUrl, MiraiMC.getConfig().PluginDir.toPath().resolve("libraries"));
@@ -64,20 +64,28 @@ public class MySQL implements Database {
         config.addDataSourceProperty("prepStmtCacheSize", "250");
         config.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
 
-        close(); // 若此前已初始化过连接池，先关闭旧池以避免连接泄漏
+        HikariDataSource old = ds;
         ds = new HikariDataSource(config);
+        if (old != null) {
+            old.close();
+        }
     }
 
     @Override
-    public void close() {
-        if (ds != null) {
-            ds.close();
-            ds = null;
+    public synchronized void close() {
+        HikariDataSource current = ds;
+        ds = null;
+        if (current != null) {
+            current.close();
         }
     }
 
     @Override
     public Connection getConnection() throws SQLException {
-        return ds.getConnection();
+        HikariDataSource current = ds;
+        if (current == null) {
+            throw new SQLException("数据库连接池尚未初始化");
+        }
+        return current.getConnection();
     }
 }

@@ -7,6 +7,8 @@ import cn.nukkit.utils.TextFormat;
 import me.dreamvoid.miraimc.internal.MiraiLoginSolver;
 import me.dreamvoid.miraimc.nukkit.commands.base.BaseSubCommand;
 
+import java.util.NoSuchElementException;
+
 /**
  * @author LT_Name
  */
@@ -28,17 +30,23 @@ public class UnsafeDeviceCommand extends BaseSubCommand {
 
     @Override
     public boolean execute(CommandSender sender, String label, String[] args) {
-        if(args.length >= 2){
-            MiraiLoginSolver.solve(Long.parseLong(args[1]));
-            sender.sendMessage(TextFormat.colorize('&',"&a已将验证请求提交到服务器"));
+        if (args.length >= 2) {
+            try {
+                MiraiLoginSolver.solve(Long.parseLong(args[1]));
+                sender.sendMessage(TextFormat.colorize('&', "&a已将验证请求提交到服务器"));
+            } catch (NumberFormatException e) {
+                sender.sendMessage(TextFormat.colorize('&', "&c无效的机器人QQ号！"));
+            } catch (NoSuchElementException e) {
+                sender.sendMessage(TextFormat.colorize('&', "&c找不到指定的机器人QQ！"));
+            }
         } else {
-            sender.sendMessage(TextFormat.colorize('&',"&c无效的参数！用法：/miraiverify unsafedevice <账号>"));
+            sender.sendMessage(TextFormat.colorize('&', "&c无效的参数！用法：/miraiverify unsafedevice <账号>"));
         }
         return true;
     }
 
     @Override
     public CommandParameter[] getParameters() {
-        return new CommandParameter[] { CommandParameter.newType("账号", CommandParamType.INT) };
+        return new CommandParameter[]{CommandParameter.newType("账号", CommandParamType.INT)};
     }
 }

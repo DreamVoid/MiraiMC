@@ -14,6 +14,9 @@ public interface IMiraiAutoLogin {
 
     void startAutoLogin();
 
+    default void stopAutoLogin() {
+    }
+
     boolean addAutoLoginBot(long Account, String Password, String Protocol);
 
     boolean deleteAutoLoginBot(long Account);

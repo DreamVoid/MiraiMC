@@ -9,6 +9,8 @@ import net.mamoe.mirai.utils.ExternalResource;
 import org.jetbrains.annotations.Nullable;
 import java.io.File;
 import java.io.IOException;
+import java.util.NoSuchElementException;
+import java.util.Objects;
 
 /**
  * MiraiMC 群成员
@@ -18,12 +20,15 @@ import java.io.IOException;
 public class MiraiNormalMember{
     private final NormalMember member;
 
-    public MiraiNormalMember(Group group,long account) throws NullPointerException{
+    public MiraiNormalMember(Group group,long account) throws NoSuchElementException{
         member = group.get(account);
+        if (member == null) {
+            throw new NoSuchElementException("群成员不存在: " + account);
+        }
     }
 
     public MiraiNormalMember(NormalMember member) {
-        this.member = member;
+        this.member = Objects.requireNonNull(member, "member cannot be null");
     }
 
     /**

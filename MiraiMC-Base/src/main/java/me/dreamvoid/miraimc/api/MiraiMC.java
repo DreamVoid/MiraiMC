@@ -3,14 +3,10 @@ package me.dreamvoid.miraimc.api;
 import me.dreamvoid.miraimc.LifeCycle;
 import me.dreamvoid.miraimc.interfaces.Platform;
 import me.dreamvoid.miraimc.interfaces.PluginConfig;
-
+import me.dreamvoid.miraimc.internal.database.Database;
 import org.jetbrains.annotations.Nullable;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.UUID;
 
 import static me.dreamvoid.miraimc.internal.database.DatabaseHandler.getDatabase;
@@ -44,20 +40,34 @@ public class MiraiMC {
      * MiraiMC 绑定管理
      */
     public static class Bind {
-        /**
-         * 获取当前的数据库表前缀
-         * 每次调用时从配置读取，以便执行 /miraimc reload 后无需重启即可生效
-         *
-         * @return 数据库表前缀
-         */
+        private static final Object LOCK = new Object();
+        private static String ensuredPrefix;
+
         private static String prefix() {
-            return getConfig().Database_Settings_Prefix;
+            String prefix = getConfig().Database_Settings_Prefix;
+            if (prefix == null || !prefix.matches("[A-Za-z0-9_]+")) {
+                throw new IllegalStateException("数据库表前缀无效，只允许字母、数字和下划线");
+            }
+            return prefix;
         }
 
-        static {
-            try (Connection conn = getDatabase().getConnection();
+        private static Database database() {
+            Database database = getDatabase();
+            if (database == null) {
+                throw new IllegalStateException("数据库尚未初始化");
+            }
+            return database;
+        }
+
+        private static void ensureTable() {
+            String prefix = prefix();
+            if (prefix.equals(ensuredPrefix)) {
+                return;
+            }
+            try (Connection conn = database().getConnection();
                  Statement stmt = conn.createStatement()) {
-                stmt.executeUpdate("CREATE TABLE IF NOT EXISTS " + prefix() + "bind (uuid TINYTEXT NOT NULL, qqid long NOT NULL)");
+                stmt.executeUpdate("CREATE TABLE IF NOT EXISTS " + prefix + "bind (uuid VARCHAR(36) NOT NULL PRIMARY KEY, qqid BIGINT NOT NULL UNIQUE)");
+                ensuredPrefix = prefix;
             } catch (SQLException e) {
                 throw new RuntimeException("处理数据时出现异常，请检查MiraiMC数据库配置是否正确", e);
             }
@@ -71,36 +81,44 @@ public class MiraiMC {
          * @param account 玩家QQ号
          */
         public static void addBind(UUID uuid, long account) {
-            try (Connection conn = getDatabase().getConnection();
-                 PreparedStatement pstmt = conn.prepareStatement("SELECT * FROM " + prefix() + "bind WHERE uuid=? LIMIT 1");
-                 PreparedStatement pstmt1 = conn.prepareStatement("SELECT * FROM " + prefix() + "bind WHERE qqid=? LIMIT 1")) {
-                pstmt.setString(1, uuid.toString());
-                pstmt1.setLong(1, account);
-
-                try (ResultSet resultSetUUID = pstmt.executeQuery();
-                     ResultSet resultSetAccount = pstmt1.executeQuery()) {
-                    if (!resultSetUUID.isBeforeFirst() && resultSetAccount.isBeforeFirst()) {
-                        try (PreparedStatement pstmt3 = conn.prepareStatement("UPDATE " + prefix() + "bind SET uuid=? WHERE qqid=?")) {
-                            pstmt3.setString(1, uuid.toString());
-                            pstmt3.setLong(2, account);
-                            pstmt3.executeUpdate();
+            if (uuid == null) {
+                throw new IllegalArgumentException("玩家UUID不能为空");
+            }
+            if (account <= 0) {
+                throw new IllegalArgumentException("QQ号必须为正数");
+            }
+            synchronized (LOCK) {
+                ensureTable();
+                try (Connection conn = database().getConnection()) {
+                    boolean autoCommit = conn.getAutoCommit();
+                    conn.setAutoCommit(false);
+                    try {
+                        try (PreparedStatement delete = conn.prepareStatement("DELETE FROM " + prefix() + "bind WHERE uuid=? OR qqid=?")) {
+                            delete.setString(1, uuid.toString());
+                            delete.setLong(2, account);
+                            delete.executeUpdate();
                         }
-                    } else if (resultSetUUID.isBeforeFirst() && !resultSetAccount.isBeforeFirst()) {
-                        try (PreparedStatement pstmt3 = conn.prepareStatement("UPDATE " + prefix() + "bind SET qqid=? WHERE uuid=?")) {
-                            pstmt3.setLong(1, account);
-                            pstmt3.setString(2, uuid.toString());
-                            pstmt3.executeUpdate();
+                        try (PreparedStatement insert = conn.prepareStatement("INSERT INTO " + prefix() + "bind (uuid, qqid) VALUES (?, ?)")) {
+                            insert.setString(1, uuid.toString());
+                            insert.setLong(2, account);
+                            insert.executeUpdate();
                         }
-                    } else if (!resultSetUUID.isBeforeFirst() && !resultSetAccount.isBeforeFirst()) {
-                        try (PreparedStatement pstmt3 = conn.prepareStatement("INSERT INTO " + prefix() + "bind VALUES(?,?)")) {
-                            pstmt3.setString(1, uuid.toString());
-                            pstmt3.setLong(2, account);
-                            pstmt3.executeUpdate();
+                        conn.commit();
+                    } catch (SQLException e) {
+                        try {
+                            conn.rollback();
+                        } catch (SQLException ignored) {
+                        }
+                        throw e;
+                    } finally {
+                        try {
+                            conn.setAutoCommit(autoCommit);
+                        } catch (SQLException ignored) {
                         }
                     }
+                } catch (SQLException e) {
+                    throw new RuntimeException("处理数据时出现异常，请检查MiraiMC数据库配置是否正确", e);
                 }
-            } catch (SQLException e) {
-                throw new RuntimeException("处理数据时出现异常，请检查MiraiMC数据库配置是否正确", e);
             }
         }
 
@@ -110,19 +128,18 @@ public class MiraiMC {
          * @param uuid 玩家UUID
          */
         public static void removeBind(UUID uuid) {
-            try (Connection conn = getDatabase().getConnection();
-                 PreparedStatement pstmt = conn.prepareStatement("SELECT * FROM " + prefix() + "bind WHERE uuid=? LIMIT 1")) {
-                pstmt.setString(1, uuid.toString());
-                try (ResultSet resultSet = pstmt.executeQuery()) {
-                    if (resultSet.next()) {
-                        try (PreparedStatement pstmt1 = conn.prepareStatement("DELETE FROM " + prefix() + "bind WHERE uuid=?")) {
-                            pstmt1.setString(1, uuid.toString());
-                            pstmt1.executeUpdate();
-                        }
-                    }
+            if (uuid == null) {
+                return;
+            }
+            synchronized (LOCK) {
+                ensureTable();
+                try (Connection conn = database().getConnection();
+                     PreparedStatement pstmt = conn.prepareStatement("DELETE FROM " + prefix() + "bind WHERE uuid=?")) {
+                    pstmt.setString(1, uuid.toString());
+                    pstmt.executeUpdate();
+                } catch (SQLException e) {
+                    throw new RuntimeException("处理数据时出现异常，请检查MiraiMC数据库配置是否正确", e);
                 }
-            } catch (SQLException e) {
-                throw new RuntimeException("处理数据时出现异常，请检查MiraiMC数据库配置是否正确", e);
             }
         }
 
@@ -132,19 +149,15 @@ public class MiraiMC {
          * @param account 玩家QQ号
          */
         public static void removeBind(long account) {
-            try (Connection conn = getDatabase().getConnection();
-                 PreparedStatement pstmt = conn.prepareStatement("SELECT * FROM " + prefix() + "bind WHERE qqid=? LIMIT 1")) {
-                pstmt.setLong(1, account);
-                try (ResultSet resultSet = pstmt.executeQuery()) {
-                    if (resultSet.next()) {
-                        try (PreparedStatement pstmt1 = conn.prepareStatement("DELETE FROM " + prefix() + "bind WHERE qqid=?")) {
-                            pstmt1.setLong(1, account);
-                            pstmt1.executeUpdate();
-                        }
-                    }
+            synchronized (LOCK) {
+                ensureTable();
+                try (Connection conn = database().getConnection();
+                     PreparedStatement pstmt = conn.prepareStatement("DELETE FROM " + prefix() + "bind WHERE qqid=?")) {
+                    pstmt.setLong(1, account);
+                    pstmt.executeUpdate();
+                } catch (SQLException e) {
+                    throw new RuntimeException("处理数据时出现异常，请检查MiraiMC数据库配置是否正确", e);
                 }
-            } catch (SQLException e) {
-                throw new RuntimeException("处理数据时出现异常，请检查MiraiMC数据库配置是否正确", e);
             }
         }
 
@@ -156,14 +169,20 @@ public class MiraiMC {
          * @return QQ号
          */
         public static long getBind(UUID uuid) {
-            try (Connection conn = getDatabase().getConnection();
-                 PreparedStatement pstmt = conn.prepareStatement("SELECT * FROM " + prefix() + "bind WHERE uuid=? LIMIT 1")) {
-                pstmt.setString(1, String.valueOf(uuid));
-                try (ResultSet resultSet = pstmt.executeQuery()) {
-                    return resultSet.next() ? resultSet.getLong("qqid") : 0L;
+            if (uuid == null) {
+                return 0L;
+            }
+            synchronized (LOCK) {
+                ensureTable();
+                try (Connection conn = database().getConnection();
+                     PreparedStatement pstmt = conn.prepareStatement("SELECT qqid FROM " + prefix() + "bind WHERE uuid=? LIMIT 1")) {
+                    pstmt.setString(1, uuid.toString());
+                    try (ResultSet resultSet = pstmt.executeQuery()) {
+                        return resultSet.next() ? resultSet.getLong("qqid") : 0L;
+                    }
+                } catch (SQLException e) {
+                    throw new RuntimeException("处理数据时出现异常，请检查MiraiMC数据库配置是否正确", e);
                 }
-            } catch (SQLException e) {
-                throw new RuntimeException("处理数据时出现异常，请检查MiraiMC数据库配置是否正确", e);
             }
         }
 
@@ -177,14 +196,24 @@ public class MiraiMC {
          */
         @Nullable
         public static UUID getBind(long account) {
-            try (Connection conn = getDatabase().getConnection();
-                 PreparedStatement pstmt = conn.prepareStatement("SELECT * FROM " + prefix() + "bind WHERE qqid=? LIMIT 1")) {
-                pstmt.setLong(1, account);
-                try (ResultSet resultSet = pstmt.executeQuery()) {
-                    return resultSet.next() ? UUID.fromString(resultSet.getString("uuid")) : null;
+            synchronized (LOCK) {
+                ensureTable();
+                try (Connection conn = database().getConnection();
+                     PreparedStatement pstmt = conn.prepareStatement("SELECT uuid FROM " + prefix() + "bind WHERE qqid=? LIMIT 1")) {
+                    pstmt.setLong(1, account);
+                    try (ResultSet resultSet = pstmt.executeQuery()) {
+                        if (!resultSet.next()) {
+                            return null;
+                        }
+                        try {
+                            return UUID.fromString(resultSet.getString("uuid"));
+                        } catch (IllegalArgumentException e) {
+                            return null;
+                        }
+                    }
+                } catch (SQLException e) {
+                    throw new RuntimeException("处理数据时出现异常，请检查MiraiMC数据库配置是否正确", e);
                 }
-            } catch (SQLException e) {
-                throw new RuntimeException("处理数据时出现异常，请检查MiraiMC数据库配置是否正确", e);
             }
         }
     }

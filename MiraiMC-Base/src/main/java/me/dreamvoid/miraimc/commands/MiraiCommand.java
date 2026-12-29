@@ -3,6 +3,7 @@ package me.dreamvoid.miraimc.commands;
 import me.dreamvoid.miraimc.interfaces.IMiraiAutoLogin;
 import me.dreamvoid.miraimc.api.MiraiBot;
 import me.dreamvoid.miraimc.api.MiraiMC;
+import me.dreamvoid.miraimc.internal.Utils;
 import net.mamoe.mirai.Bot;
 import net.mamoe.mirai.utils.BotConfiguration;
 
@@ -28,98 +29,151 @@ public class MiraiCommand implements ICommandExecutor {
             case "login": {
                 if (sender.hasPermission("miraimc.command.mirai.login")) {
                     if (args.length >= 3) {
-                        MiraiMC.getPlatform().runTaskAsync(() -> {
-                            BotConfiguration.MiraiProtocol Protocol;
-                            if (args.length == 3) {
-                                Protocol = BotConfiguration.MiraiProtocol.ANDROID_PHONE;
-                            } else {
-                                try {
-                                    Protocol = BotConfiguration.MiraiProtocol.valueOf(args[3].toUpperCase());
-                                } catch (IllegalArgumentException ignored) {
-                                    sender.sendMessage("&e无效的协议类型，请检查输入！");
-                                    sender.sendMessage("&e可用的协议类型: " + MiraiBot.getAvailableProtocol().toString().replace("[", "").replace("]", ""));
-                                    return;
-                                }
+                        Long account = Utils.parseLongOrNull(args[1]);
+                        if (account == null) {
+                            sender.sendMessage("&c无效的账号！");
+                            break;
+                        }
+                        BotConfiguration.MiraiProtocol protocol = BotConfiguration.MiraiProtocol.ANDROID_PHONE;
+                        if (args.length > 3) {
+                            try {
+                                protocol = BotConfiguration.MiraiProtocol.valueOf(args[3].toUpperCase(java.util.Locale.ROOT));
+                            } catch (IllegalArgumentException ignored) {
+                                sender.sendMessage("&e无效的协议类型，请检查输入！");
+                                sender.sendMessage("&e可用的协议类型: " + MiraiBot.getAvailableProtocol().toString().replace("[", "").replace("]", ""));
+                                break;
                             }
-
-                            MiraiBot.doBotLogin(Long.parseLong(args[1]), args[2], Protocol);
+                        }
+                        final long accountId = account;
+                        final BotConfiguration.MiraiProtocol finalProtocol = protocol;
+                        MiraiMC.getPlatform().runTaskAsync(() -> {
+                            try {
+                                MiraiBot.doBotLogin(accountId, args[2], finalProtocol);
+                            } catch (Exception e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c登录机器人时出现异常: " + e.getMessage()));
+                            }
                         });
                     } else {
                         sender.sendMessage("&c无效的参数！用法: /mirai login <账号> <密码> [协议]");
                     }
                 } else {
-                    sender.sendMessage("&c你没有足够的权限执行此命令！");
+                    sender.sendMessage("&c你没有足够的权限使用此命令！");
                 }
                 break;
             }
             case "logout": {
                 if (sender.hasPermission("miraimc.command.mirai.logout")) {
                     if (args.length >= 2) {
-                        try {
-                            MiraiBot.getBot(Long.parseLong(args[1])).close();
-                            sender.sendMessage("&a已退出指定机器人！");
-                        } catch (NoSuchElementException e) {
-                            sender.sendMessage("&c指定的机器人不存在！");
+                        Long account = Utils.parseLongOrNull(args[1]);
+                        if (account == null) {
+                            sender.sendMessage("&c无效的账号！");
+                            break;
                         }
+                        MiraiMC.getPlatform().runTaskAsync(() -> {
+                            try {
+                                MiraiBot.getBot(account).close();
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&a已退出指定机器人！"));
+                            } catch (NoSuchElementException e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c指定的机器人不存在！"));
+                            } catch (Exception e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c退出机器人时出现异常: " + e.getMessage()));
+                            }
+                        });
                     } else {
                         sender.sendMessage("&c无效的参数！用法: /mirai logout <账号>");
                     }
                 } else {
-                    sender.sendMessage("&c你没有足够的权限执行此命令！");
+                    sender.sendMessage("&c你没有足够的权限使用此命令！");
                 }
                 break;
             }
             case "sendgroupmessage": {
                 if (sender.hasPermission("miraimc.command.mirai.sendgroupmessage")) {
                     if (args.length >= 4) {
+                        Long account = Utils.parseLongOrNull(args[1]);
+                        Long groupId = Utils.parseLongOrNull(args[2]);
+                        if (account == null || groupId == null) {
+                            sender.sendMessage("&c无效的参数！用法: /mirai sendgroupmessage <账号> <群号> <消息>");
+                            break;
+                        }
                         StringBuilder message = new StringBuilder();
                         for (int i = 3; i < args.length; i++) {
-                            message.append(args[i]).append(" ");
+                            if (i > 3) message.append(' ');
+                            message.append(args[i]);
                         }
                         String text = message.toString().replace("\\n", System.lineSeparator());
-                        try {
-                            MiraiBot.getBot(Long.parseLong(args[1])).getGroup(Long.parseLong(args[2])).sendMessageMirai(text);
-                        } catch (NoSuchElementException e) {
-                            sender.sendMessage("&c指定的机器人不存在！");
-                        }
+                        MiraiMC.getPlatform().runTaskAsync(() -> {
+                            try {
+                                MiraiBot.getBot(account).getGroup(groupId).sendMessageMirai(text);
+                            } catch (NoSuchElementException e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c指定的机器人不存在！"));
+                            } catch (Exception e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c发送群消息时出现异常: " + e.getMessage()));
+                            }
+                        });
                     } else {
                         sender.sendMessage("&c无效的参数！用法: /mirai sendgroupmessage <账号> <群号> <消息>");
                     }
                 } else {
-                    sender.sendMessage("&c你没有足够的权限执行此命令！");
+                    sender.sendMessage("&c你没有足够的权限使用此命令！");
                 }
                 break;
             }
             case "sendfriendmessage": {
                 if (sender.hasPermission("miraimc.command.mirai.sendfriendmessage")) {
                     if (args.length >= 4) {
+                        Long account = Utils.parseLongOrNull(args[1]);
+                        Long friendId = Utils.parseLongOrNull(args[2]);
+                        if (account == null || friendId == null) {
+                            sender.sendMessage("&c无效的参数！用法: /mirai sendfriendmessage <账号> <好友> <消息>");
+                            break;
+                        }
                         StringBuilder message = new StringBuilder();
                         for (int i = 3; i < args.length; i++) {
-                            message.append(args[i]).append(" ");
+                            if (i > 3) message.append(' ');
+                            message.append(args[i]);
                         }
                         String text = message.toString().replace("\\n", System.lineSeparator());
-                        try {
-                            MiraiBot.getBot(Long.parseLong(args[1])).getFriend(Long.parseLong(args[2])).sendMessageMirai(text);
-                        } catch (NoSuchElementException e) {
-                            sender.sendMessage("&c指定的机器人不存在！");
-                        }
+                        MiraiMC.getPlatform().runTaskAsync(() -> {
+                            try {
+                                MiraiBot.getBot(account).getFriend(friendId).sendMessageMirai(text);
+                            } catch (NoSuchElementException e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c指定的机器人不存在！"));
+                            } catch (Exception e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c发送好友消息时出现异常: " + e.getMessage()));
+                            }
+                        });
                     } else {
                         sender.sendMessage("&c无效的参数！用法: /mirai sendfriendmessage <账号> <好友> <消息>");
                     }
                 } else {
-                    sender.sendMessage("&c你没有足够的权限执行此命令！");
+                    sender.sendMessage("&c你没有足够的权限使用此命令！");
                 }
                 break;
             }
             case "sendfriendnudge": {
                 if (sender.hasPermission("miraimc.command.mirai.sendfriendnudge")) {
                     if (args.length >= 3) {
-                        MiraiBot.getBot(Long.parseLong(args[1])).getFriend(Long.parseLong(args[2])).nudge();
+                        Long account = Utils.parseLongOrNull(args[1]);
+                        Long friendId = Utils.parseLongOrNull(args[2]);
+                        if (account == null || friendId == null) {
+                            sender.sendMessage("&c无效的参数！用法: /mirai sendfriendnudge <账号> <好友>");
+                            break;
+                        }
+                        MiraiMC.getPlatform().runTaskAsync(() -> {
+                            try {
+                                MiraiBot.getBot(account).getFriend(friendId).nudge();
+                            } catch (NoSuchElementException e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c指定的机器人不存在！"));
+                            } catch (Exception e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c发送戳一戳时出现异常: " + e.getMessage()));
+                            }
+                        });
                     } else {
                         sender.sendMessage("&c无效的参数！用法: /mirai sendfriendnudge <账号> <好友>");
                     }
                 } else {
-                    sender.sendMessage("&c你没有足够的权限执行此命令！");
+                    sender.sendMessage("&c你没有足够的权限使用此命令！");
                 }
                 break;
             }
@@ -127,7 +181,8 @@ public class MiraiCommand implements ICommandExecutor {
                 if (sender.hasPermission("miraimc.command.mirai.list")) {
                     sender.sendMessage("&a存在的机器人: ");
                     MiraiBot.getOnlineBots().forEach(bots -> {
-                        Bot bot = Bot.getInstance(bots);
+                        Bot bot = Bot.getInstanceOrNull(bots);
+                        if (bot == null) return;
                         if (bot.isOnline()) {
                             sender.sendMessage("&b" + bot.getId() + "&r &7-&r &6" + bot.getNick());
                         } else {
@@ -135,41 +190,65 @@ public class MiraiCommand implements ICommandExecutor {
                         }
                     });
                 } else {
-                    sender.sendMessage("&c你没有足够的权限执行此命令！");
+                    sender.sendMessage("&c你没有足够的权限使用此命令！");
                 }
                 break;
             }
             case "checkonline": {
                 if (sender.hasPermission("miraimc.command.mirai.checkonline")) {
                     if (args.length >= 2) {
-                        try {
-                            if (MiraiBot.getBot(Long.parseLong(args[1])).isOnline()) {
-                                sender.sendMessage("&a当前机器人在线");
-                            } else {
-                                sender.sendMessage("&e当前机器人不在线");
-                            }
-                        } catch (NoSuchElementException e) {
-                            sender.sendMessage("&e当前机器人不存在");
+                        Long account = Utils.parseLongOrNull(args[1]);
+                        if (account == null) {
+                            sender.sendMessage("&c无效的账号！");
+                            break;
                         }
+                        MiraiMC.getPlatform().runTaskAsync(() -> {
+                            try {
+                                boolean online = MiraiBot.getBot(account).isOnline();
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage(online ? "&a当前机器人在线" : "&e当前机器人不在线"));
+                            } catch (NoSuchElementException e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&e当前机器人不存在"));
+                            } catch (Exception e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c检查机器人状态时出现异常: " + e.getMessage()));
+                            }
+                        });
                     } else {
                         sender.sendMessage("&c无效的参数！用法: /mirai checkonline <账号>");
                     }
                 } else {
-                    sender.sendMessage("&c你没有足够的权限执行此命令！");
+                    sender.sendMessage("&c你没有足够的权限使用此命令！");
                 }
                 break;
             }
             case "autologin": {
                 if (sender.hasPermission("miraimc.command.mirai.autologin")) {
+                    if (MiraiAutoLogin == null) {
+                        sender.sendMessage("&c自动登录模块尚未初始化！");
+                        break;
+                    }
                     if (args.length >= 2) {
                         switch (args[1]) {
                             case "add": {
                                 if (args.length >= 4) {
-                                    if (args.length == 5 ? MiraiAutoLogin.addAutoLoginBot(Long.parseLong(args[2]), args[3], args[4]) : MiraiAutoLogin.addAutoLoginBot(Long.parseLong(args[2]), args[3], "ANDROID_PHONE")) {
-                                        sender.sendMessage("&a新的自动登录机器人添加成功！");
-                                    } else {
-                                        sender.sendMessage("&c新的自动登录机器人添加失败，请检查控制台错误输出！");
+                                    Long account = Utils.parseLongOrNull(args[2]);
+                                    if (account == null) {
+                                        sender.sendMessage("&c无效的账号！");
+                                        break;
                                     }
+                                    String protocol = args.length >= 5 ? args[4] : "ANDROID_PHONE";
+                                    try {
+                                        BotConfiguration.MiraiProtocol.valueOf(protocol.toUpperCase(java.util.Locale.ROOT));
+                                    } catch (IllegalArgumentException e) {
+                                        sender.sendMessage("&e无效的协议类型，请检查输入！");
+                                        break;
+                                    }
+                                    final long accountId = account;
+                                    final String password = args[3];
+                                    final String finalProtocol = protocol;
+                                    MiraiMC.getPlatform().runTaskAsync(() -> {
+                                        boolean result = MiraiAutoLogin.addAutoLoginBot(accountId, password, finalProtocol);
+                                        MiraiMC.getPlatform().runTask(() -> sender.sendMessage(result ? "&a新的自动登录机器人添加成功！" : "&c新的自动登录机器人添加失败，请检查控制台错误输出！"));
+                                    });
                                 } else {
                                     sender.sendMessage("&c无效的参数！用法: /mirai autologin add <账号> <密码> [协议]");
                                 }
@@ -177,27 +256,34 @@ public class MiraiCommand implements ICommandExecutor {
                             }
                             case "remove": {
                                 if (args.length >= 3) {
-                                    if (MiraiAutoLogin.deleteAutoLoginBot(Long.parseLong(args[2]))) {
-                                        sender.sendMessage("&a删除自动登录机器人成功！");
-                                    } else {
-                                        sender.sendMessage("&c删除自动登录机器人失败，请检查控制台错误输出！");
+                                    Long account = Utils.parseLongOrNull(args[2]);
+                                    if (account == null) {
+                                        sender.sendMessage("&c无效的账号！");
+                                        break;
                                     }
+                                    MiraiMC.getPlatform().runTaskAsync(() -> {
+                                        boolean result = MiraiAutoLogin.deleteAutoLoginBot(account);
+                                        MiraiMC.getPlatform().runTask(() -> sender.sendMessage(result ? "&a删除自动登录机器人成功！" : "&c删除自动登录机器人失败，请检查控制台错误输出！"));
+                                    });
                                 } else {
                                     sender.sendMessage("&c无效的参数！用法: /mirai autologin remove <账号>");
                                 }
                                 break;
                             }
                             case "list": {
-                                sender.sendMessage("&a存在的自动登录机器人: ");
-                                try {
-                                    List<Map<?, ?>> AutoLoginBotList = MiraiAutoLogin.loadAutoLoginList();
-                                    for (Map<?, ?> bots : AutoLoginBotList) {
-                                        sender.sendMessage("&b" + bots.get("account"));
+                                MiraiMC.getPlatform().runTaskAsync(() -> {
+                                    try {
+                                        List<Map<?, ?>> AutoLoginBotList = MiraiAutoLogin.loadAutoLoginList();
+                                        MiraiMC.getPlatform().runTask(() -> {
+                                            sender.sendMessage("&a存在的自动登录机器人: ");
+                                            for (Map<?, ?> bots : AutoLoginBotList) {
+                                                sender.sendMessage("&b" + bots.get("account"));
+                                            }
+                                        });
+                                    } catch (Exception e) {
+                                        MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c执行自动登录命令时出现异常，原因: " + e));
                                     }
-                                } catch (IOException e) {
-                                    sender.sendMessage("&c执行自动登录命令时出现异常，原因: " + e);
-                                }
-
+                                });
                                 break;
                             }
                             default: {
@@ -209,39 +295,50 @@ public class MiraiCommand implements ICommandExecutor {
                         sender.sendMessage("&c未知或不完整的命令，请输入 /mirai help 查看帮助！");
                     }
                 } else {
-                    sender.sendMessage("&c你没有足够的权限执行此命令！");
+                    sender.sendMessage("&c你没有足够的权限使用此命令！");
                 }
                 break;
             }
             case "uploadimage": {
                 if (sender.hasPermission("miraimc.command.mirai.uploadimage")) {
                     if (args.length >= 3) {
+                        Long account = Utils.parseLongOrNull(args[1]);
+                        if (account == null) {
+                            sender.sendMessage("&c无效的账号！");
+                            break;
+                        }
                         File ImageDir = new File(MiraiMC.getConfig().PluginDir, "images");
                         if (!ImageDir.exists() && !ImageDir.mkdir()) {
                             sender.sendMessage("&c图片文件夹创建失败，是否有目录的读写权限？");
-                        }
-                        File image = new File(ImageDir, args[2]);
-
-                        if (!image.exists() || image.isDirectory()) {
-                            sender.sendMessage("&c指定的图片文件不存在，请检查是否存在文件" + image.getPath() + "！");
                             break;
                         }
 
+                        File image;
                         try {
-                            sender.sendMessage("&a图片上传成功，可使用Mirai Code发送图片：[mirai:image:" + MiraiBot.getBot(Long.parseLong(args[1])).uploadImage(image) + "]");
-                        } catch (NoSuchElementException e) {
-                            sender.sendMessage("&c指定的机器人不存在！");
-                            break;
+                            image = Utils.resolveImageFile(ImageDir, args[2]);
                         } catch (IOException e) {
-                            sender.sendMessage("&c上传图片时出现异常: " + e);
+                            sender.sendMessage("&c指定的图片文件不存在或路径无效！");
                             break;
                         }
+
+                        final long accountId = account;
+                        final File finalImage = image;
+                        MiraiMC.getPlatform().runTaskAsync(() -> {
+                            try {
+                                String imageId = MiraiBot.getBot(accountId).uploadImage(finalImage);
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&a图片上传成功，可使用Mirai Code发送图片：[mirai:image:" + imageId + "]"));
+                            } catch (NoSuchElementException e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c指定的机器人不存在！"));
+                            } catch (Exception e) {
+                                MiraiMC.getPlatform().runTask(() -> sender.sendMessage("&c上传图片时出现异常: " + e));
+                            }
+                        });
 
                     } else {
                         sender.sendMessage("&c未知或不完整的命令，请输入 /mirai help 查看帮助！");
                     }
                 } else {
-                    sender.sendMessage("&c你没有足够的权限执行此命令！");
+                    sender.sendMessage("&c你没有足够的权限使用此命令！");
                 }
                 break;
             }

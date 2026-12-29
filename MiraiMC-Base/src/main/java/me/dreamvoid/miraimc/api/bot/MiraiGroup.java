@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
 /**
@@ -22,8 +23,11 @@ import java.util.stream.Collectors;
 public class MiraiGroup {
     private final Group group;
 
-    public MiraiGroup(Bot bot, long groupID) throws NullPointerException {
+    public MiraiGroup(Bot bot, long groupID) throws NoSuchElementException {
         group = bot.getGroup(groupID);
+        if (group == null) {
+            throw new NoSuchElementException("群不存在: " + groupID);
+        }
     }
 
     /**
@@ -214,12 +218,6 @@ public class MiraiGroup {
     public MiraiGroupActive getActive(){
         return new MiraiGroupActive(group.getActive());
     }
-
-    /* // TODO: 慢慢实现，现在用不到
-    public void getRoamingMessages(){
-        group.getRoamingMessages();
-    }
-    */
 
     /**
      * 上传并发送一个短视频

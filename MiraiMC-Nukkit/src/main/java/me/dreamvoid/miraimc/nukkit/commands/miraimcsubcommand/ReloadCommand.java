@@ -6,8 +6,6 @@ import cn.nukkit.utils.TextFormat;
 import me.dreamvoid.miraimc.api.MiraiMC;
 import me.dreamvoid.miraimc.nukkit.commands.base.BaseSubCommand;
 
-import java.io.IOException;
-
 /**
  * @author LT_Name
  */
@@ -32,9 +30,9 @@ public class ReloadCommand extends BaseSubCommand {
         try {
             MiraiMC.getConfig().loadConfig();
             sender.sendMessage(TextFormat.colorize('&', "&a配置文件已经重新加载，部分配置可能需要重新启动服务器才能生效！"));
-        } catch (IOException e) {
-            plugin.getLogger().warning("加载配置文件时出现问题，原因："+e);
-            sender.sendMessage("&c重新配置文件时出现问题，请查看控制台了解更多信息！");
+        } catch (Exception e) {
+            plugin.getLogger().warning("加载配置文件时出现问题，原因：" + e);
+            sender.sendMessage(TextFormat.colorize('&', "&c重新配置文件时出现问题，请查看控制台了解更多信息！"));
         }
         return true;
     }

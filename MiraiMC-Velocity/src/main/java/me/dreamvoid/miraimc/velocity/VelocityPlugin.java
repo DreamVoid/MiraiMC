@@ -14,6 +14,7 @@ import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import me.dreamvoid.miraimc.LifeCycle;
+import me.dreamvoid.miraimc.commands.ICommandExecutor;
 import me.dreamvoid.miraimc.commands.ICommandSender;
 import me.dreamvoid.miraimc.commands.MiraiCommand;
 import me.dreamvoid.miraimc.commands.MiraiMcCommand;
@@ -94,12 +95,9 @@ public class VelocityPlugin implements Platform {
             // 注册命令
             getLogger().info("正在注册命令.");
             CommandManager manager = server.getCommandManager();
-            CommandMeta mirai = manager.metaBuilder("mirai").build();
-            CommandMeta miraimc = manager.metaBuilder("miraimc").build();
-            CommandMeta miraiverify = manager.metaBuilder("miraiverify").build();
-            manager.register(mirai, (SimpleCommand) invocation -> new MiraiCommand().onCommand(getSender(invocation.source()), invocation.arguments()));
-            manager.register(miraimc, (SimpleCommand) invocation -> new MiraiMcCommand().onCommand(getSender(invocation.source()), invocation.arguments()));
-            manager.register(miraiverify, (SimpleCommand) invocation -> new MiraiVerifyCommand().onCommand(getSender(invocation.source()), invocation.arguments()));
+            registerCommand(manager, "mirai", "miraimc.command.mirai", new MiraiCommand());
+            registerCommand(manager, "miraimc", "miraimc.command.miraimc", new MiraiMcCommand());
+            registerCommand(manager, "miraiverify", "miraimc.command.miraiverify", new MiraiVerifyCommand());
 
             // 监听事件
             if (config.General_LogEvents) {
@@ -151,6 +149,11 @@ public class VelocityPlugin implements Platform {
 
     @Override
     public void runTaskAsync(Runnable task) {
+        getServer().getScheduler().buildTask(this, task).schedule();
+    }
+
+    @Override
+    public void runTask(Runnable task) {
         getServer().getScheduler().buildTask(this, task).schedule();
     }
 
@@ -212,6 +215,21 @@ public class VelocityPlugin implements Platform {
     @Override
     public PluginConfig getPluginConfig() {
         return config;
+    }
+
+    private void registerCommand(CommandManager manager, String name, String permission, ICommandExecutor executor) {
+        CommandMeta meta = manager.metaBuilder(name).plugin(this).build();
+        manager.register(meta, new SimpleCommand() {
+            @Override
+            public void execute(SimpleCommand.Invocation invocation) {
+                executor.onCommand(getSender(invocation.source()), invocation.arguments());
+            }
+
+            @Override
+            public boolean hasPermission(SimpleCommand.Invocation invocation) {
+                return invocation.source().hasPermission(permission);
+            }
+        });
     }
 
     private static ICommandSender getSender(CommandSource sender){

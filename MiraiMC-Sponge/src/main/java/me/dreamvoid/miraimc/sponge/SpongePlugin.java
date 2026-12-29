@@ -5,6 +5,7 @@ import me.dreamvoid.miraimc.LifeCycle;
 import me.dreamvoid.miraimc.commands.ICommandSender;
 import me.dreamvoid.miraimc.commands.MiraiCommand;
 import me.dreamvoid.miraimc.commands.MiraiMcCommand;
+import me.dreamvoid.miraimc.commands.MiraiVerifyCommand;
 import me.dreamvoid.miraimc.interfaces.IMiraiAutoLogin;
 import me.dreamvoid.miraimc.interfaces.IMiraiEvent;
 import me.dreamvoid.miraimc.interfaces.Platform;
@@ -14,6 +15,7 @@ import me.dreamvoid.miraimc.loader.LibraryLoader;
 import me.dreamvoid.miraimc.sponge.utils.Metrics;
 import net.kyori.adventure.identity.Identity;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.apache.logging.log4j.Logger;
 import org.spongepowered.api.Server;
 import org.spongepowered.api.Sponge;
@@ -48,10 +50,12 @@ public class SpongePlugin implements Platform {
     @SuppressWarnings("SpongeLogging")
     private final java.util.logging.Logger SpongeLogger;
     private PluginConfig config;
-    private LibraryLoader loader;
+    private final LibraryLoader loader;
+    private URLClassLoader fallbackLoader;
+    private Metrics metrics;
 
     @Inject
-    public SpongePlugin(@ConfigDir(sharedRoot = false) Path dataFolder, final PluginContainer container, final org.apache.logging.log4j.Logger logger, final Metrics.Factory factory, final MetricsConfigManager metricsConfigManager){
+    public SpongePlugin(@ConfigDir(sharedRoot = false) Path dataFolder, final PluginContainer container, final org.apache.logging.log4j.Logger logger, final Metrics.Factory factory, final MetricsConfigManager metricsConfigManager) {
         this.pluginContainer = container;
         this.logger = logger;
         this.dataFolder = dataFolder.toFile();
@@ -63,14 +67,15 @@ public class SpongePlugin implements Platform {
         lifeCycle = new LifeCycle(this);
         lifeCycle.startUp(SpongeLogger);
 
-        if(getClass().getClassLoader() instanceof URLClassLoader){
+        if (getClass().getClassLoader() instanceof URLClassLoader) {
             loader = new LibraryLoader((URLClassLoader) getClass().getClassLoader());
         } else {
             logger.warn("插件当前使用的 ClassLoader 不是 URLClassLoader 的实例，某些功能可能无法工作！");
-            try{
-                loader = new LibraryLoader(new URLClassLoader(new URL[]{dataFolder.resolve("libraries").toUri().toURL(), dataFolder.resolve("MiraiBot").resolve("libs").toUri().toURL()}));
+            try {
+                fallbackLoader = new URLClassLoader(new URL[]{dataFolder.resolve("libraries").toUri().toURL(), dataFolder.resolve("MiraiBot").resolve("libs").toUri().toURL()}, getClass().getClassLoader());
+                loader = new LibraryLoader(fallbackLoader);
             } catch (MalformedURLException e) {
-                Utils.resolveException(e, SpongeLogger, "");
+                throw new IllegalStateException("无法初始化依赖加载器", e);
             }
         }
     }
@@ -111,24 +116,25 @@ public class SpongePlugin implements Platform {
             lifeCycle.postLoad();
 
             // 监听事件
-            if (config.General_LogEvents) {
+            if (config != null && config.General_LogEvents) {
                 getLogger().info("正在注册事件监听器.");
                 Sponge.eventManager().registerListeners(this.pluginContainer, new Events());
             }
 
             // bStats统计
-            if (config.General_AllowBStats) {
+            if (config != null && config.General_AllowBStats) {
                 if (this.metricsConfigManager.collectionState(this.pluginContainer).asBoolean()) {
                     getLogger().info("正在初始化 bStats 统计.");
                     int pluginId = 12847;
-                    metricsFactory.make(pluginId);
+                    metrics = metricsFactory.make(pluginId);
+                    metrics.startup(null);
                 } else {
                     getLogger().warn("你在配置文件中启用了bStats，但是MetricsConfigManager告知MiraiMC不允许收集信息，因此bStats已关闭");
                     getLogger().warn("要启用bStats，请执行命令 /sponge metrics miraimc enable");
                     getLogger().warn("或者在配置文件中禁用bStats隐藏此警告");
                 }
             }
-        } catch (Exception ex){
+        } catch (Exception ex) {
             Utils.resolveException(ex, SpongeLogger, "加载 MiraiMC 阶段 2 时出现异常！");
         }
     }
@@ -141,52 +147,79 @@ public class SpongePlugin implements Platform {
         getLogger().info("Registering commands.");
 
         final Parameter.Key<String> argsKey = Parameter.key("args", String.class);
+        final Parameter argsParameter = Parameter.remainingJoinedStrings().key(argsKey).optional().build();
 
         e.register(this.pluginContainer, Command.builder()
+                .addParameter(argsParameter)
                 .shortDescription(Component.text("MiraiMC Bot Command."))
                 .permission("miraimc.command.mirai")
                 .executor(context1 -> {
-                    String[] args1 = context1.requireOne(argsKey).split(" ");
+                    String[] args1 = parseArguments(context1.one(argsKey).orElse(""));
                     new MiraiCommand().onCommand(getSender(context1), args1);
                     return CommandResult.success();
                 })
                 .build(), "mirai");
         e.register(this.pluginContainer, Command.builder()
+                .addParameter(argsParameter)
                 .shortDescription(Component.text("MiraiMC Plugin Command."))
                 .permission("miraimc.command.miraimc")
                 .executor(context1 -> {
-                    String[] args1 = context1.requireOne(argsKey).split(" ");
+                    String[] args1 = parseArguments(context1.one(argsKey).orElse(""));
                     new MiraiMcCommand().onCommand(getSender(context1), args1);
                     return CommandResult.success();
                 })
                 .build(), "miraimc");
         e.register(this.pluginContainer, Command.builder()
+                .addParameter(argsParameter)
                 .shortDescription(Component.text("MiraiMC LoginVerify Command."))
                 .permission("miraimc.command.miraiverify")
                 .executor(context -> {
-                    String[] args = context.requireOne(argsKey).split(" ");
-                    new MiraiMcCommand().onCommand(getSender(context), args);
+                    String[] args = parseArguments(context.one(argsKey).orElse(""));
+                    new MiraiVerifyCommand().onCommand(getSender(context), args);
                     return CommandResult.success();
                 })
                 .build(), "miraiverify");
+    }
+
+    private static String[] parseArguments(String raw) {
+        String trimmed = raw == null ? "" : raw.trim();
+        if (trimmed.isEmpty()) {
+            return new String[0];
+        }
+        String lower = trimmed.toLowerCase();
+        if (lower.startsWith("sendgroupmessage ") || lower.startsWith("sendfriendmessage ")) {
+            return trimmed.split("\\s+", 4);
+        }
+        return trimmed.split("\\s+");
     }
 
     /**
      * 当引擎被告知关闭并且即将关闭它负责的所有内容时，StoppingEngineEvent 将触发。如果游戏异常终止，可能不会触发。
      */
     @Listener
-    public void onServerStopping(StoppingEngineEvent<Server> event){
+    public void onServerStopping(StoppingEngineEvent<Server> event) {
         lifeCycle.unload();
+        if (metrics != null) {
+            metrics.shutdown();
+        }
+        if (fallbackLoader != null) {
+            try {
+                fallbackLoader.close();
+            } catch (IOException ignored) {
+            }
+        }
     }
 
     /**
      * RefreshGameEvent 可以响应于用户请求刷新所有配置而被激发。插件应该侦听此事件并重新加载其配置作为响应。
      */
     @Listener
-    public void onRefresh(RefreshGameEvent event){
+    public void onRefresh(RefreshGameEvent event) {
         try {
-            config.loadConfig();
-        } catch (IOException e) {
+            if (config != null) {
+                config.loadConfig();
+            }
+        } catch (Exception e) {
             Utils.resolveException(e, SpongeLogger, "重新加载配置时出现异常！");
         }
     }
@@ -216,6 +249,14 @@ public class SpongePlugin implements Platform {
     @Override
     public void runTaskAsync(Runnable task) {
         Sponge.asyncScheduler().submit(Task.builder()
+                .plugin(this.pluginContainer)
+                .execute(task)
+                .build());
+    }
+
+    @Override
+    public void runTask(Runnable task) {
+        Sponge.server().scheduler().submit(Task.builder()
                 .plugin(this.pluginContainer)
                 .execute(task)
                 .build());
@@ -290,11 +331,11 @@ public class SpongePlugin implements Platform {
         return config;
     }
 
-    private static ICommandSender getSender(CommandContext context){
+    private static ICommandSender getSender(CommandContext context) {
         return new ICommandSender() {
             @Override
             public void sendMessage(String message) {
-                context.sendMessage(Identity.nil(), Component.text(message));
+                context.sendMessage(Identity.nil(), LegacyComponentSerializer.legacyAmpersand().deserialize(message));
             }
 
             @Override

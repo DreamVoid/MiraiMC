@@ -126,11 +126,11 @@ public class VelocityLogger extends Logger {
     public void log(Level level, String msg, Throwable thrown) {
         logger.debug("Unsupported method \"log(Level level, String msg, Throwable thrown)\" is being called.");
         if (level == Level.WARNING) {
-            logger.warn(msg);
+            logger.warn(msg, thrown);
         } else if (level == Level.SEVERE) {
-            logger.error(msg);
+            logger.error(msg, thrown);
         } else {
-            logger.info(msg);
+            logger.info(msg, thrown);
         }
     }
 
@@ -138,11 +138,11 @@ public class VelocityLogger extends Logger {
     public void log(Level level, Throwable thrown, Supplier<String> msgSupplier) {
         logger.debug("Unsupported method \"log(Level level, Throwable thrown, Supplier<String> msgSupplier)\" is being called.");
         if (level == Level.WARNING) {
-            logger.warn(msgSupplier.get());
+            logger.warn(msgSupplier.get(), thrown);
         } else if (level == Level.SEVERE) {
-            logger.error(msgSupplier.get());
+            logger.error(msgSupplier.get(), thrown);
         } else {
-            logger.info(msgSupplier.get());
+            logger.info(msgSupplier.get(), thrown);
         }
     }
 
@@ -196,25 +196,13 @@ public class VelocityLogger extends Logger {
     @Override
     public void logp(Level level, String sourceClass, String sourceMethod, String msg, Throwable thrown) {
         logger.debug("Unsupported method \"logp(Level level, String sourceClass, String sourceMethod, String msg, Throwable thrown)\" is being called.");
-        if (level == Level.WARNING) {
-            logger.warn(msg);
-        } else if (level == Level.SEVERE) {
-            logger.error(msg);
-        } else {
-            logger.info(msg);
-        }
+        log(level, msg, thrown);
     }
 
     @Override
     public void logp(Level level, String sourceClass, String sourceMethod, Throwable thrown, Supplier<String> msgSupplier) {
         logger.debug("Unsupported method \"logp(Level level, String sourceClass, String sourceMethod, Throwable thrown, Supplier<String> msgSupplier)\" is being called.");
-        if (level == Level.WARNING) {
-            logger.warn(msgSupplier.get());
-        } else if (level == Level.SEVERE) {
-            logger.error(msgSupplier.get());
-        } else {
-            logger.info(msgSupplier.get());
-        }
+        log(level, thrown, msgSupplier);
     }
 
     @Override
@@ -272,25 +260,13 @@ public class VelocityLogger extends Logger {
     @Deprecated
     public void logrb(Level level, String sourceClass, String sourceMethod, String bundleName, String msg, Throwable thrown) {
         logger.debug("Unsupported method \"logrb(Level level, String sourceClass, String sourceMethod, String bundleName, String msg, Throwable thrown)\" is being called.");
-        if (level == Level.WARNING) {
-            logger.warn(msg);
-        } else if (level == Level.SEVERE) {
-            logger.error(msg);
-        } else {
-            logger.info(msg);
-        }
+        log(level, msg, thrown);
     }
 
     @Override
     public void logrb(Level level, String sourceClass, String sourceMethod, ResourceBundle bundle, String msg, Throwable thrown) {
         logger.debug("Unsupported method \"logrb(Level level, String sourceClass, String sourceMethod, ResourceBundle bundle, String msg, Throwable thrown)\" is being called.");
-        if (level == Level.WARNING) {
-            logger.warn(msg);
-        } else if (level == Level.SEVERE) {
-            logger.error(msg);
-        } else {
-            logger.info(msg);
-        }
+        log(level, msg, thrown);
     }
 
     @Override

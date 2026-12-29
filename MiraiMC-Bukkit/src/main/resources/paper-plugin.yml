@@ -41,8 +41,11 @@ permissions:
               miraimc.command.mirai.sendgroupmessage:
                 description: Allow use /mirai sendgroupmessage
                 default: op
-              miraimc.command.mirai.sendgroupnudge:
-                description: Allow use /mirai sendgroupnudge
+              miraimc.command.mirai.autologin:
+                description: Allow use /mirai autologin
+                default: op
+              miraimc.command.mirai.uploadimage:
+                description: Allow use /mirai uploadimage
                 default: op
               miraimc.command.mirai.checkonline:
                 description: Allow use /mirai checkonline

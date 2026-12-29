@@ -2,12 +2,12 @@ package me.dreamvoid.miraimc.nukkit;
 
 import cn.nukkit.Server;
 import cn.nukkit.plugin.PluginBase;
+import me.dreamvoid.miraimc.LifeCycle;
 import me.dreamvoid.miraimc.interfaces.IMiraiAutoLogin;
 import me.dreamvoid.miraimc.interfaces.IMiraiEvent;
-import me.dreamvoid.miraimc.LifeCycle;
 import me.dreamvoid.miraimc.interfaces.Platform;
-import me.dreamvoid.miraimc.internal.Utils;
 import me.dreamvoid.miraimc.interfaces.PluginConfig;
+import me.dreamvoid.miraimc.internal.Utils;
 import me.dreamvoid.miraimc.loader.LibraryLoader;
 import me.dreamvoid.miraimc.nukkit.commands.MiraiCommand;
 import me.dreamvoid.miraimc.nukkit.commands.MiraiMcCommand;
@@ -33,7 +33,7 @@ public class NukkitPlugin extends PluginBase implements Platform {
         return nukkitPlugin;
     }
 
-    public NukkitPlugin(){
+    public NukkitPlugin() {
         lifeCycle = new LifeCycle(this);
         lifeCycle.startUp(new NukkitLogger("MiraiMC-Nukkit", Server.getInstance().getLogger()));
         loader = new LibraryLoader((URLClassLoader) this.getClass().getClassLoader());
@@ -66,18 +66,18 @@ public class NukkitPlugin extends PluginBase implements Platform {
             getServer().getCommandMap().register("", new MiraiVerifyCommand());
 
             // 监听事件
-            if (config.General_LogEvents) {
+            if (config != null && config.General_LogEvents) {
                 getLogger().info("正在注册事件监听器.");
                 this.getServer().getPluginManager().registerEvents(new Events(this), this);
             }
 
             // bStats统计
-            if (config.General_AllowBStats && !getDescription().getVersion().contains("dev")) {
+            if (config != null && config.General_AllowBStats && !getDescription().getVersion().contains("dev")) {
                 getLogger().info("正在初始化 bStats 统计.");
                 int pluginId = 12744;
                 new MetricsLite(this, pluginId);
             }
-        } catch (Exception e){
+        } catch (Exception e) {
             Utils.resolveException(e, NukkitLogger, "加载 MiraiMC 阶段 2 时出现异常！");
         }
     }
@@ -100,6 +100,11 @@ public class NukkitPlugin extends PluginBase implements Platform {
     @Override
     public void runTaskAsync(Runnable task) {
         getServer().getScheduler().scheduleTask(this, task, true);
+    }
+
+    @Override
+    public void runTask(Runnable task) {
+        getServer().getScheduler().scheduleTask(this, task);
     }
 
     @Override

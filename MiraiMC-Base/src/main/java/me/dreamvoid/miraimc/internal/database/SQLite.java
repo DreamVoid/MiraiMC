@@ -15,14 +15,14 @@ import java.sql.Connection;
 import java.sql.SQLException;
 
 public class SQLite implements Database {
-    private static boolean triedLibrary = false;
+    private static volatile boolean triedLibrary = false;
 
-    private static HikariDataSource ds; // SQLite
+    private static volatile HikariDataSource ds; // SQLite
 
     @Override
-    public void initialize() throws ClassNotFoundException {
+    public synchronized void initialize() throws ClassNotFoundException {
         LibraryLoader loader = MiraiMC.getPlatform().getLibraryLoader();
-        if(!Utils.findClass("com.zaxxer.hikari.HikariDataSource")){
+        if (!Utils.findClass("com.zaxxer.hikari.HikariDataSource")) {
             try {
                 loader.loadLibraryMaven("com.zaxxer", "HikariCP", Utils.getJavaVersion() >= 11 ? "5.1.0" : "4.0.3", MiraiMC.getConfig().General_MavenRepoUrl, MiraiMC.getConfig().PluginDir.toPath().resolve("libraries"));
             } catch (ParserConfigurationException | SAXException | IOException e) {
@@ -31,9 +31,9 @@ public class SQLite implements Database {
         }
 
         String driver;
-        if(Utils.findClass("org.sqlite.JDBC")){
+        if (Utils.findClass("org.sqlite.JDBC")) {
             driver = "org.sqlite.JDBC";
-        } else if (!triedLibrary){
+        } else if (!triedLibrary) {
             try {
                 triedLibrary = true;
                 loader.loadLibraryMaven("org.xerial", "sqlite-jdbc", "3.50.3.0", MiraiMC.getConfig().General_MavenRepoUrl, MiraiMC.getConfig().PluginDir.toPath().resolve("libraries"));
@@ -69,23 +69,31 @@ public class SQLite implements Database {
             config.addDataSourceProperty("journal_mode", "WAL");
             config.addDataSourceProperty("busy_timeout", "5000"); // 5秒
 
-            close(); // 若此前已初始化过连接池，先关闭旧池以避免连接泄漏
+            HikariDataSource old = ds;
             ds = new HikariDataSource(config);
-        } catch (AbstractMethodError error){
+            if (old != null) {
+                old.close();
+            }
+        } catch (AbstractMethodError error) {
             Utils.resolveException(error, Utils.getLogger(), "发生了一个意料之中的问题，请查阅文档了解更多信息：https://docs.miraimc.dreamvoid.me/troubleshoot/faq");
         }
     }
 
     @Override
-    public void close() {
-        if (ds != null) {
-            ds.close();
-            ds = null;
+    public synchronized void close() {
+        HikariDataSource current = ds;
+        ds = null;
+        if (current != null) {
+            current.close();
         }
     }
 
     @Override
     public Connection getConnection() throws SQLException {
-        return ds.getConnection();
+        HikariDataSource current = ds;
+        if (current == null) {
+            throw new SQLException("数据库连接池尚未初始化");
+        }
+        return current.getConnection();
     }
 }
