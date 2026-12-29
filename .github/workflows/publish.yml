@@ -5,7 +5,77 @@ on:
     types: [published]
 
 jobs:
+  update-version-json:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Read version info from pom.xml
+        id: version
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import xml.etree.ElementTree as ET
+          ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+          root = ET.parse("pom.xml").getroot()
+          print("name=" + root.find("m:version", ns).text.strip())
+          print("code=" + root.find("m:properties/m:versionCode", ns).text.strip())
+          PY
+
+      - name: Update version.json in MiraiMC-WebAPI
+        env:
+          # 需配置对 MiraiMC-WebAPI 有 Contents 写权限的 Personal Access Token
+          GH_TOKEN: ${{ secrets.WEBAPI_TOKEN }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/MiraiMC/MiraiMC-WebAPI.git" webapi
+          python3 - <<'PY'
+          import json, os, re, sys
+          from pathlib import Path
+
+          name = os.environ["VERSION_NAME"]
+          code = int(os.environ["VERSION_CODE"])
+          path = Path("webapi/version.json")
+          text = path.read_text(encoding="utf-8")
+          versions = json.loads(text).setdefault("versions", {})
+
+          if name in versions:
+              sys.exit(f"version.json 已存在同名版本名：{name}")
+          if code in versions.values():
+              sys.exit(f"version.json 已存在同名版本号：{code}")
+
+          m = re.search(r'"versions"\s*:\s*\{([^{}]*)\}', text, re.S)
+          body = m.group(1).rstrip()
+          entry = f'    {json.dumps(name)}: {code}'
+          inserted = f"{body},\n{entry}\n  " if body else f"\n{entry}\n  "
+          text = text[:m.start(1)] + inserted + text[m.end(1):]
+
+          def set_field(text, key, value):
+              pattern = re.compile(r'("' + re.escape(key) + r'"\s*:\s*")[^"]*(")')
+              if pattern.search(text):
+                  return pattern.sub(lambda m: m.group(1) + value + m.group(2), text, count=1)
+              return text.replace("{\n", f'{{\n  "{key}": "{value}",\n', 1)
+
+          # 正式版更新最新稳定版；预发布版只更新最新开发版
+          if re.fullmatch(r"\d+(\.\d+)*", name):
+              text = set_field(text, "latest", name)
+          text = set_field(text, "latest-pre", name)
+          text = set_field(text, "latest-unstable", name)
+
+          json.loads(text)
+          path.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
+          print(f"已添加版本 {name}（版本号 {code}）")
+          PY
+          cd webapi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "Update version.json: ${VERSION_NAME}"
+          git push
+
   modrinth-publish:
+    needs: update-version-json
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -24,14 +94,12 @@ jobs:
           echo "附件下载完成"
           ls -lh release-assets/
 
-      - name: Get current version info and calculate next version
+      - name: Get version code
         id: version
         run: |
-          curl -s https://api.miraimc.dreamvoid.me/version.json > version.json
-          LATEST_UNSTABLE=$(jq -r '.["latest-unstable"]' version.json)
-          VERSION_NUM=$(jq --arg v "$LATEST_UNSTABLE" -r '.versions[$v]' version.json)
-          NEXT_VERSION_NUM=$((VERSION_NUM + 1))
-          echo "next_version_num=$NEXT_VERSION_NUM" >> $GITHUB_OUTPUT
+          VERSION_CODE=$(grep -oP '(?<=<versionCode>)[^<]+' pom.xml | head -n 1)
+          echo "版本代码：$VERSION_CODE"
+          echo "version_num=$VERSION_CODE" >> $GITHUB_OUTPUT
 
       - name: Get all Minecraft versions from Modrinth
         id: mc_versions
@@ -42,7 +110,7 @@ jobs:
           cat filtered_mc_versions.json
           echo "game_versions=$(cat filtered_mc_versions.json)" >> $GITHUB_OUTPUT
 
-      - name: Set release type
+      - name: Set Modrinth release type
         id: set_type
         run: |
           gh_title="${{ github.event.release.name }}"
@@ -61,7 +129,7 @@ jobs:
           token: ${{ secrets.MODRINTH_TOKEN }}
           project: ${{ secrets.MODRINTH_PROJECT_ID }}
           name: ${{ github.event.release.name }}
-          version: ${{ steps.version.outputs.next_version_num }}-Bukkit
+          version: ${{ steps.version.outputs.version_num }}-Bukkit
           channel: ${{ steps.set_type.outputs.release_type }}
           changelog: ${{ github.event.release.body }}
           loaders: '["bukkit","folia","paper","purpur","spigot"]'
@@ -75,7 +143,7 @@ jobs:
           token: ${{ secrets.MODRINTH_TOKEN }}
           project: ${{ secrets.MODRINTH_PROJECT_ID }}
           name: ${{ github.event.release.name }}
-          version: ${{ steps.version.outputs.next_version_num }}-Bungee
+          version: ${{ steps.version.outputs.version_num }}-Bungee
           channel: ${{ steps.set_type.outputs.release_type }}
           changelog: ${{ github.event.release.body }}
           loaders: '["bungeecord","waterfall"]'
@@ -89,7 +157,7 @@ jobs:
           token: ${{ secrets.MODRINTH_TOKEN }}
           project: ${{ secrets.MODRINTH_PROJECT_ID }}
           name: ${{ github.event.release.name }}
-          version: ${{ steps.version.outputs.next_version_num }}-Sponge
+          version: ${{ steps.version.outputs.version_num }}-Sponge
           channel: ${{ steps.set_type.outputs.release_type }}
           changelog: ${{ github.event.release.body }}
           loaders: '["sponge"]'
@@ -103,7 +171,7 @@ jobs:
           token: ${{ secrets.MODRINTH_TOKEN }}
           project: ${{ secrets.MODRINTH_PROJECT_ID }}
           name: ${{ github.event.release.name }}
-          version: ${{ steps.version.outputs.next_version_num }}-Velocity
+          version: ${{ steps.version.outputs.version_num }}-Velocity
           channel: ${{ steps.set_type.outputs.release_type }}
           changelog: ${{ github.event.release.body }}
           loaders: '["velocity"]'
@@ -112,4 +180,4 @@ jobs:
           primary-file: 'MiraiMC-Velocity.jar'
 
       - name: Clean up
-        run: rm -rf release-assets version.json mc_versions.json filtered_mc_versions.json
+        run: rm -rf release-assets mc_versions.json filtered_mc_versions.json
