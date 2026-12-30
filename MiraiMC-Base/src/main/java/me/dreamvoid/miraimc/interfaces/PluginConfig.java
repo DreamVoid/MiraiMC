@@ -71,37 +71,130 @@ public abstract class PluginConfig {
 
     // 配置部分
 
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public boolean General_AllowBStats = true;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public boolean General_CheckUpdate = true;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public long General_CheckUpdatePeriod = 1728000;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public boolean General_DisableSafeWarningMessage = false;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public String General_MiraiWorkingDir = "default";
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public String General_MiraiCoreVersion = "stable";
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public String General_MavenRepoUrl = "https://repo.huaweicloud.com/repository/maven/";
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public boolean General_AutoOpenQRCodeFile = false;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public boolean General_LogEvents = true;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public long General_WebAPITimeout = 43200000;
 
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public boolean Bot_DisableNetworkLogs = false;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public boolean Bot_DisableBotLogs = false;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public boolean Bot_UseMinecraftLogger_BotLogs = true;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public boolean Bot_UseMinecraftLogger_NetworkLogs = true;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public boolean Bot_ContactCache_EnableFriendListCache = false;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public boolean Bot_ContactCache_EnableGroupMemberListCache = false;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public long Bot_ContactCache_SaveIntervalMillis = 60000;
 
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public String Database_Type = "sqlite";
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public String Database_Drivers_SQLite_Path = "%plugin_folder%/database.db";
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public String Database_Drivers_MySQL_Address = "localhost";
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public String Database_Drivers_MySQL_Username = "miraimc";
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public String Database_Drivers_MySQL_Password = "miraimc";
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public String Database_Drivers_MySQL_Database = "miraimc";
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public String Database_Drivers_MySQL_Parameters = "?useSSL=false";
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public String Database_Settings_Prefix = "miraimc_";
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public int Database_Settings_Pool_ConnectionTimeout = 30000;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public int Database_Settings_Pool_IdleTimeout = 600000;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public int Database_Settings_Pool_MaxLifetime = 1800000;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public int Database_Settings_Pool_MaximumPoolSize = 15;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public int Database_Settings_Pool_KeepaliveTime = 0;
+    /**
+     * 查看<a href="https://docs.miraimc.dreamvoid.me/archive/configure-file">关于配置的描述文档</a>了解配置含义
+     */
     public int Database_Settings_Pool_MinimumIdle = 5;
 }
