@@ -1,7 +1,7 @@
 package me.dreamvoid.miraimc.internal;
 
 import me.dreamvoid.miraimc.internal.webapi.Version;
-import me.dreamvoid.universalpluginupdater.BuildConstants;
+import me.dreamvoid.miraimc.BuildConstants;
 
 import java.io.IOException;
 

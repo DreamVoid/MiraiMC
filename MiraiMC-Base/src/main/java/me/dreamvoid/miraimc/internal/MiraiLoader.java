@@ -2,7 +2,7 @@ package me.dreamvoid.miraimc.internal;
 
 import me.dreamvoid.miraimc.api.MiraiMC;
 import me.dreamvoid.miraimc.internal.webapi.Info;
-import me.dreamvoid.universalpluginupdater.BuildConstants;
+import me.dreamvoid.miraimc.BuildConstants;
 
 import java.io.IOException;
 import java.util.Map;

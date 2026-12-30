@@ -3,7 +3,7 @@ package me.dreamvoid.miraimc.internal;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import me.dreamvoid.miraimc.api.MiraiMC;
-import me.dreamvoid.universalpluginupdater.BuildConstants;
+import me.dreamvoid.miraimc.BuildConstants;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

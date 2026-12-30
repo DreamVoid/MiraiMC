@@ -25,7 +25,7 @@ import me.dreamvoid.miraimc.interfaces.Platform;
 import me.dreamvoid.miraimc.interfaces.PluginConfig;
 import me.dreamvoid.miraimc.loader.LibraryLoader;
 import me.dreamvoid.miraimc.velocity.utils.Metrics;
-import me.dreamvoid.universalpluginupdater.BuildConstants;
+import me.dreamvoid.miraimc.BuildConstants;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.slf4j.Logger;
 

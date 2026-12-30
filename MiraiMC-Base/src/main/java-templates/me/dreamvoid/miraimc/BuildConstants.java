@@ -1,4 +1,4 @@
-package me.dreamvoid.universalpluginupdater;
+package me.dreamvoid.miraimc;
 
 // These constants are replaced before compilation
 @SuppressWarnings("ALL")
